@@ -920,8 +920,13 @@ main a {
   cursor: not-allowed;
 }
 
+/* On a desktop, Clear and the page's buttons sit in the bar's own row. */
+.filter-bar-buttons {
+  display: contents;
+}
+
 /* Phone: a grid, so the choice filters (dropdowns) pair up side by side, while the text
-   filters and the button each take a row. A lone dropdown fills the row. */
+   filters take a row each and the buttons share one. A lone dropdown fills the row. */
 @media (max-width: 767px) {
   .filter-bar {
     display: grid;
@@ -933,12 +938,14 @@ main a {
   }
 
   .filter-bar .field:has(input),
-  .filter-bar button {
+  .filter-bar-buttons {
     grid-column: 1 / -1;
   }
 
-  .filter-bar button {
-    justify-self: start;
+  .filter-bar-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
   }
 }
 

@@ -72,4 +72,11 @@ describe("FilterBar", () => {
     const buttons = bar.get("form.filter-bar").findAll("button");
     expect(buttons.map((button) => button.text())).toEqual(["Clear", "Remove"]);
   });
+
+  it("keeps Clear and the page's own buttons together, so one appearing opens no new row on a phone", () => {
+    const bar = mountBar({ filtered: false }, vi.fn(), `<button type="button">Remove</button>`);
+
+    const row = bar.get("form.filter-bar .filter-bar-buttons");
+    expect(row.findAll("button").map((button) => button.text())).toEqual(["Clear", "Remove"]);
+  });
 });

@@ -31,10 +31,14 @@ function clear() {
 <template>
   <form ref="form" class="filter-bar" role="search" :aria-label="label" @submit.prevent>
     <slot />
-    <button type="button" data-test="clear-filters" :disabled="!filtered" @click="clear">
-      {{ clearLabel }}
-    </button>
-    <slot name="actions" />
+    <!-- One row on a phone, so a page's button appearing beside Clear doesn't push the list
+         down. -->
+    <div class="filter-bar-buttons">
+      <button type="button" data-test="clear-filters" :disabled="!filtered" @click="clear">
+        {{ clearLabel }}
+      </button>
+      <slot name="actions" />
+    </div>
   </form>
   <!-- A live region, so screen readers hear the new count as the filters change. -->
   <p class="match-count" data-test="count" role="status">
