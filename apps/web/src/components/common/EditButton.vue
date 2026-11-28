@@ -3,8 +3,9 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { icons } from "@/utils/icons.ts";
 
 // The pencil that opens a row's edit form, in a list with one form open at a time
-// (useListEditing), which puts focus back on it when the form closes. label: what it edits,
-// for screen readers ("Edit Captain Hook"); tooltip: what it does ("Edit role").
+// (useListEditing), or a stores image's edit dialog, either of which puts focus back on it
+// when it closes. label: what it edits, for screen readers ("Edit Captain Hook"); tooltip:
+// what it does ("Edit role").
 defineProps<{ label: string; tooltip: string; disabled: boolean }>();
 </script>
 

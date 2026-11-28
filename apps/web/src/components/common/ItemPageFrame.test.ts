@@ -139,7 +139,7 @@ describe("The item page frame", () => {
 
       await wrapper.get("textarea[name=notes]").setValue("x".repeat(460));
 
-      expect(wrapper.get("[data-test=notes-count]").text()).toBe("40 characters left");
+      expect(wrapper.get(".item-notes [data-test=count]").text()).toBe("40 characters left");
     },
   );
 

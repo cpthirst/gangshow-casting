@@ -7,13 +7,16 @@ import { itemImageLinksPath } from "@/services/production.ts";
 import ImageGrid from "./ImageGrid.vue";
 
 // The viewer is tested on its own: these check what the grid hands it.
-const viewer = vi.hoisted(() => ({
-  label: "",
-  actions: { open: (_name: string) => {}, download: (_name: string) => {} },
-  open: vi.fn<(images: ViewerImage[], index: number) => Promise<void>>(),
-  close: vi.fn(),
-  say: vi.fn(),
-}));
+const viewer = vi.hoisted(() => {
+  const actions: ViewerActions = { open: () => {}, download: () => {} };
+  return {
+    label: "",
+    actions,
+    open: vi.fn<(images: ViewerImage[], index: number) => Promise<void>>(),
+    close: vi.fn(),
+    say: vi.fn(),
+  };
+});
 vi.mock("@/composables/useImageViewer.ts", () => ({
   useImageViewer: (label: () => string, actions: ViewerActions) => {
     viewer.label = label();
@@ -57,12 +60,18 @@ const linkRequests = (fetch: ReturnType<typeof apiLinks>) =>
 const filesNamed = (...names: string[]): ItemFile[] => names.map((name) => ({ name, size: 10 }));
 
 async function openGrid(
-  images: ItemFile[],
+  images: (ItemFile & { description?: string })[],
   {
     mayRemove = false,
+    mayEdit = false,
     deleting = false,
     links,
-  }: { mayRemove?: boolean; deleting?: boolean; links?: { name: string; url: string }[] } = {},
+  }: {
+    mayRemove?: boolean;
+    mayEdit?: boolean;
+    deleting?: boolean;
+    links?: { name: string; url: string }[];
+  } = {},
 ) {
   const wrapper = mount(ImageGrid, {
     props: {
@@ -71,6 +80,7 @@ async function openGrid(
       images,
       ...(links && { givenLinks: links }),
       mayRemove,
+      mayEdit,
       deleting,
       problem: undefined,
     },
@@ -345,5 +355,68 @@ describe("The image grid", () => {
     const wrapper = await openGrid(filesNamed("backdrop.png"), { mayRemove: true, deleting: true });
 
     expect(wrapper.get("[data-test=delete]").attributes("disabled")).toBeDefined();
+  });
+
+  it("gives each thumbnail a pencil named for its image, outside what opens it, for someone who may edit it", async () => {
+    apiLinks(["backdrop.png", "set-plan.jpg"]);
+    const wrapper = await openGrid(filesNamed("backdrop.png", "set-plan.jpg"), { mayEdit: true });
+
+    const pencil = thumbnail(wrapper, "set-plan.jpg").get("[data-test=edit]");
+    expect(pencil.attributes("aria-label")).toBe("Edit set-plan.jpg");
+    expect(pencil.element.closest(".thumb-open")).toBeNull();
+    expect(wrapper.findAll("[data-test=edit]")).toHaveLength(2);
+
+    await pencil.trigger("click");
+
+    expect(wrapper.emitted("edit")).toEqual([[{ name: "set-plan.jpg", size: 10 }, pencil.element]]);
+    expect(wrapper.emitted("choose")).toBeUndefined();
+  });
+
+  it("hands the viewer's Edit to the page, with the image's pencil to return to", async () => {
+    apiLinks(["backdrop.png", "set-plan.jpg"]);
+    const wrapper = await openGrid(filesNamed("backdrop.png", "set-plan.jpg"), { mayEdit: true });
+
+    viewer.actions.edit?.("set-plan.jpg");
+
+    const pencil = thumbnail(wrapper, "set-plan.jpg").get("[data-test=edit]").element;
+    expect(wrapper.emitted("edit")).toEqual([[{ name: "set-plan.jpg", size: 10 }, pencil]]);
+  });
+
+  it("gives no pencil, and the viewer no Edit, to someone who may not edit", async () => {
+    apiLinks(["backdrop.png"]);
+    const wrapper = await openGrid(filesNamed("backdrop.png"));
+
+    expect(wrapper.find("[data-test=edit]").exists()).toBe(false);
+    expect(viewer.actions.edit).toBeUndefined();
+  });
+
+  it("hands the viewer each image's description, if it has one", async () => {
+    apiLinks(["backdrop.png", "set-plan.jpg"]);
+    const images = [{ name: "backdrop.png", size: 10, description: "Gold, fits a child's head" }];
+    const wrapper = await openGrid([...images, ...filesNamed("set-plan.jpg")]);
+
+    await thumbnail(wrapper, "backdrop.png").get(".thumb-open").trigger("click");
+    await flushPromises();
+
+    const [shown] = viewer.open.mock.calls[0] ?? [];
+    expect(shown?.map(({ description }) => description)).toEqual([
+      "Gold, fits a child's head",
+      undefined,
+    ]);
+  });
+
+  it("puts the pencil first and the trash icon beside it, together, in a row's order", async () => {
+    apiLinks(["backdrop.png"]);
+    const wrapper = await openGrid(filesNamed("backdrop.png"), { mayEdit: true, mayRemove: true });
+
+    const icons = thumbnail(wrapper, "backdrop.png").findAll(".thumb-icons button");
+    expect(icons.map((icon) => icon.attributes("data-test"))).toEqual(["edit", "delete"]);
+  });
+
+  it("holds the pencils while a delete is on its way", async () => {
+    apiLinks(["backdrop.png"]);
+    const wrapper = await openGrid(filesNamed("backdrop.png"), { mayEdit: true, deleting: true });
+
+    expect(wrapper.get("[data-test=edit]").attributes("disabled")).toBeDefined();
   });
 });

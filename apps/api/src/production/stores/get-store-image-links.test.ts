@@ -5,6 +5,7 @@ import { ItemFileLink, ItemImageLinks } from "@app/shared";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createGetStoreImageLink } from "./get-store-image-link.ts";
 import { createGetStoreImageLinks } from "./get-store-image-links.ts";
+import { inMemoryStoreDescriptionStore } from "./store-description-store.ts";
 import { putStoreImages } from "./store-image.fixture.ts";
 import { folderStoreImageStore } from "./store-image-store.ts";
 
@@ -17,7 +18,10 @@ afterEach(async () => {
 });
 
 const linksOf = (store: string) =>
-  createGetStoreImageLinks(folderStoreImageStore(folder))({ pathParameters: { storeId: store } });
+  createGetStoreImageLinks(
+    folderStoreImageStore(folder),
+    inMemoryStoreDescriptionStore(),
+  )({ pathParameters: { storeId: store } });
 
 describe("a store's image links", () => {
   it("answers with a link to each of the store's images, and none to its other files", async () => {

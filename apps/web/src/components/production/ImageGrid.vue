@@ -8,6 +8,7 @@ import {
 } from "@app/shared";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { computed, ref, useTemplateRef, watch } from "vue";
+import EditButton from "@/components/common/EditButton.vue";
 import { useImageViewer, type ViewerImage } from "@/composables/useImageViewer.ts";
 import { loadData } from "@/services/load-data.ts";
 import { fileLabel } from "@/utils/file-display.ts";
@@ -18,10 +19,11 @@ import RemoveFileButton from "./RemoveFileButton.vue";
 // nears the screen (production-image-gallery FR4, FR6, stores FR6). Every image's link comes
 // from one request, asked again once they've lapsed. Choosing one opens the viewer, to swipe
 // through the rest (FR8, FR9); one with no link to show it by is the page's to open, as a row
-// is. Opening or downloading from the viewer (FR10), and removing one (FR7), are the page's to
-// handle too.
+// is. Opening or downloading from the viewer (FR10), and removing or editing one (FR7, stores
+// FR15), are the page's to handle too. A stores image's description shows in the viewer
+// (stores FR17).
 
-type Image = Pick<ItemFile, "name">;
+type Image = Pick<ItemFile, "name"> & { description?: string | undefined };
 
 const props = defineProps<{
   department: DepartmentId;
@@ -33,6 +35,9 @@ const props = defineProps<{
   givenLinks?: ItemImageLinks["links"];
   /** Whoever may change the page gets a trash icon on each thumbnail. */
   mayRemove: boolean;
+  /** Whoever may edit the images gets a pencil on each thumbnail and in the viewer: a store's
+   *  images have details to edit, an item's don't. */
+  mayEdit: boolean;
   /** A delete is on its way, so the trash icons wait for it. */
   deleting: boolean;
   /** Why the last file chosen didn't open or download, which the viewer says while it's open. */
@@ -42,6 +47,8 @@ const emit = defineEmits<{
   choose: [image: Image];
   download: [image: Image];
   remove: [image: Image, event: MouseEvent];
+  /** from: the image's pencil, which has focus again once the edit is done. */
+  edit: [image: Image, from: HTMLElement];
 }>();
 
 // An image asked for a moment before its link lapsed can reach storage after it has.
@@ -50,7 +57,13 @@ const LAPSED_MS = (FILE_LINK_SECONDS - 60) * 1000;
 const named = computed(() => departments[props.department]);
 const grid = useTemplateRef("grid");
 const imageNamed = (name: string) => props.images.find((image) => image.name === name);
-// The viewer's Open and Download are a row's, for the image shown.
+
+function edit(image: Image, from: EventTarget | null | undefined) {
+  if (from instanceof HTMLElement) emit("edit", image, from);
+}
+
+// The viewer's Open and Download are a row's, for the image shown; its Edit is the image's
+// pencil's.
 const viewer = useImageViewer(() => `${named.value.name} images`, {
   open(name) {
     const image = imageNamed(name);
@@ -59,6 +72,16 @@ const viewer = useImageViewer(() => `${named.value.name} images`, {
   download(name) {
     const image = imageNamed(name);
     if (image) emit("download", image);
+  },
+  // A getter, read as each viewer opens, so whether it has an Edit follows mayEdit, which can
+  // change after the grid is set up, as when someone signs in.
+  get edit() {
+    if (!props.mayEdit) return undefined;
+    return (name: string) => {
+      const at = props.images.findIndex((image) => image.name === name);
+      const image = props.images[at];
+      if (image) edit(image, grid.value?.querySelectorAll(".thumb-edit")[at]);
+    };
   },
 });
 watch(
@@ -152,14 +175,13 @@ async function view(image: Image) {
 // The images with a link to show them by, each sized from its thumbnail if that has loaded.
 function viewable(): ViewerImage[] {
   const thumbnails = grid.value?.querySelectorAll<HTMLElement>(".thumb-open") ?? [];
-  return props.images.flatMap(({ name }, at) => {
+  return props.images.flatMap(({ name, description }, at) => {
     const src = urlOf(name);
     const thumbnail = thumbnails[at];
     if (!src || !thumbnail) return [];
     const img = thumbnail.querySelector("img");
-    return [
-      { name, src, width: img?.naturalWidth ?? 0, height: img?.naturalHeight ?? 0, thumbnail },
-    ];
+    const size = { width: img?.naturalWidth ?? 0, height: img?.naturalHeight ?? 0 };
+    return [{ name, src, ...size, thumbnail, description }];
   });
 }
 
@@ -183,15 +205,25 @@ watch(
   <!-- An explicit list role: Safari drops list semantics once bullets are styled away. -->
   <ul ref="grid" class="thumb-grid" role="list" :aria-label="`${named.name} images`">
     <li v-for="image in images" :key="image.name" data-test="image">
-      <!-- First, as a row's is, though it sits in the square's corner: beside what opens the
-           image rather than in it, so choosing one never does the other. -->
-      <RemoveFileButton
-        v-if="mayRemove"
-        class="thumb-remove"
-        :name="image.name"
-        :disabled="deleting"
-        @remove="emit('remove', image, $event)"
-      />
+      <!-- First, as a row's are, though they sit in the square's corner: beside what opens the
+           image rather than in it, so choosing one never does the other. The pencil, then the
+           trash icon, in a row's order. -->
+      <div v-if="mayEdit || mayRemove" class="thumb-icons">
+        <EditButton
+          v-if="mayEdit"
+          class="thumb-edit"
+          :label="`Edit ${image.name}`"
+          tooltip="Edit image"
+          :disabled="deleting"
+          @click="edit(image, $event.currentTarget)"
+        />
+        <RemoveFileButton
+          v-if="mayRemove"
+          :name="image.name"
+          :disabled="deleting"
+          @remove="emit('remove', image, $event)"
+        />
+      </div>
       <button
         type="button"
         class="thumb-open"

@@ -116,17 +116,14 @@ describe("An item's notes", () => {
     expect(wrapper.get("[data-test=notes-status]").text()).toBe("");
   });
 
-  it.each([
-    [MAX_NOTE_LENGTH - 50, false],
-    [MAX_NOTE_LENGTH - 49, true],
-  ])("after %s characters, shows the count: %s", async (length, shows) => {
+  // The count itself is CountedTextarea's: this checks the notes use it.
+  it("says how many characters are left near the limit", async () => {
     apiHolds();
     const wrapper = await openNotes();
 
-    await field(wrapper).setValue("x".repeat(length));
+    await field(wrapper).setValue("x".repeat(MAX_NOTE_LENGTH - 49));
 
-    expect(wrapper.find("[data-test=notes-count]").exists()).toBe(shows);
-    expect(field(wrapper).attributes("aria-describedby")).toBe(shows ? "notes-count" : undefined);
+    expect(wrapper.get("[data-test=count]").text()).toBe("49 characters left");
   });
 
   it("refuses notes over the limit, saving nothing", async () => {

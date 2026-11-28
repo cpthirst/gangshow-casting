@@ -161,6 +161,10 @@ export async function s3Remove(s3: S3Client, bucket: string, prefix: string, nam
   return "removed";
 }
 
+/** Whether there's a file of that name under the prefix. The name is a valid ItemFileName. */
+export const s3Has = (s3: S3Client, bucket: string, prefix: string, name: string) =>
+  keyExists(s3, bucket, `${prefix}${name}`);
+
 async function keyExists(s3: S3Client, bucket: string, Key: string) {
   try {
     await s3.send(new HeadObjectCommand({ Bucket: bucket, Key }));

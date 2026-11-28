@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { ItemImageLinks } from "./item-file.ts";
 import {
+  DescribeStoreImageRequest,
   mayChangeStore,
   StoreImageCounts,
   storeIds,
@@ -43,5 +45,28 @@ describe("the stores", () => {
     expect(StoreImageCounts.safeParse({ counts: { scenery: 12, props: 1 } }).success).toBe(false);
     expect(StoreImageCounts.safeParse({ counts: { ...counts, sfx: 2 } }).success).toBe(false);
     expect(StoreImageCounts.safeParse({ counts: { ...counts, props: -1 } }).success).toBe(false);
+  });
+
+  it("describe an image in up to 300 characters, trimmed, with nothing to clear it", () => {
+    const described = (description: string) => DescribeStoreImageRequest.safeParse({ description });
+
+    expect(described(`  ${"a".repeat(300)}  `)).toEqual({
+      success: true,
+      data: { description: "a".repeat(300) },
+    });
+    expect(described("").success).toBe(true);
+    expect(described("a".repeat(301)).success).toBe(false);
+  });
+
+  it("give each image's description with its link, if it has one", () => {
+    const url = "https://files.example/crown.jpg";
+    const links = (description?: string) => ({
+      links: [{ name: "crown.jpg", url, ...(description === undefined ? {} : { description }) }],
+    });
+
+    expect(ItemImageLinks.safeParse(links("Gold, fits a child's head")).success).toBe(true);
+    expect(ItemImageLinks.safeParse(links()).success).toBe(true);
+    expect(ItemImageLinks.safeParse(links("")).success).toBe(false);
+    expect(ItemImageLinks.safeParse(links("a".repeat(301))).success).toBe(false);
   });
 });

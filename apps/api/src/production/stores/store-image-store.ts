@@ -2,6 +2,7 @@ import { type ItemFile, type ItemFileUpload, type StoreId, storeFolderOf } from 
 import type { LinkOptions } from "#/production/item-files/file-headers.ts";
 import {
   localFilesIn,
+  localHas,
   localLinkTo,
   localRemove,
   localUploadTo,
@@ -15,6 +16,8 @@ import {
 export interface StoreImageStore {
   /** The store's files, in no particular order; none if it has no folder yet. */
   list(store: StoreId): Promise<ItemFile[]>;
+  /** Whether the store holds a file of that name. The name is a valid ItemFileName. */
+  has(store: StoreId, name: string): Promise<boolean>;
   /** A short-lived link that opens or downloads one of the store's files; undefined if it
    *  isn't there. The name is a valid ItemFileName. */
   linkTo(store: StoreId, name: string, options?: LinkOptions): Promise<string | undefined>;
@@ -34,6 +37,7 @@ export interface StoreImageStore {
  *  tests. */
 export const folderStoreImageStore = (folder: string): StoreImageStore => ({
   list: (store) => localFilesIn(folder, storeFolderOf(store)),
+  has: (store, name) => localHas(folder, storeFolderOf(store), name),
   linkTo: (store, name, options) => localLinkTo(folder, storeFolderOf(store), name, options),
   uploadTo: (store, name, options) => localUploadTo(folder, storeFolderOf(store), name, options),
   remove: (store, name) => localRemove(folder, storeFolderOf(store), name),

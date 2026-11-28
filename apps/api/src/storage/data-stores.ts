@@ -33,7 +33,9 @@ import { dynamoMicPlotStore } from "#/production/mic-plot/dynamo-mic-plot-store.
 import { fileMicPlotStore } from "#/production/mic-plot/mic-plot-store.ts";
 import { dynamoPropStore } from "#/production/props/dynamo-prop-store.ts";
 import { filePropStore } from "#/production/props/prop-store.ts";
+import { dynamoStoreDescriptionStore } from "#/production/stores/dynamo-store-description-store.ts";
 import { s3StoreImageStore } from "#/production/stores/s3-store-image-store.ts";
+import { fileStoreDescriptionStore } from "#/production/stores/store-description-store.ts";
 import { folderStoreImageStore } from "#/production/stores/store-image-store.ts";
 import { dynamoProductionListStore } from "#/production-list/dynamo-production-list-store.ts";
 import { fileProductionListStore } from "#/production-list/production-list-store.ts";
@@ -94,6 +96,7 @@ export function fileStores(dataDir: string) {
     micPlotNotes: fileItemNoteStore(dataDir, MIC_PLOT_NOTES_FILE),
     micPlots: fileMicPlotStore(dataDir),
     productions: fileProductionListStore(dataDir),
+    storeDescriptions: fileStoreDescriptionStore(dataDir),
   };
 }
 
@@ -117,15 +120,18 @@ export function remoteStores(db: DynamoDBDocumentClient, table: string): Stores 
     micPlotNotes: dynamoItemNoteStore(db, table, MIC_PLOT_NOTE),
     micPlots: dynamoMicPlotStore(db, table),
     productions: dynamoProductionListStore(db, table),
+    storeDescriptions: dynamoStoreDescriptionStore(db, table),
   };
 }
 
-/** The stores not kept per item: everything else is. */
+/** The stores not kept per item: everything else is. The stores' descriptions are kept outside
+ *  every production (ADR 0043). */
 export const showWideStores = [
   "runningOrders",
   "cast",
   "removeCastMember",
   "productions",
+  "storeDescriptions",
 ] as const satisfies readonly (keyof Stores)[];
 
 /**

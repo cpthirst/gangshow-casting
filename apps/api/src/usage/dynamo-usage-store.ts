@@ -5,13 +5,8 @@ import {
   RETIRED_MENU_PAGES,
   RecordUsageRequest,
 } from "@app/shared";
-import {
-  type DynamoDBDocumentClient,
-  GetCommand,
-  PutCommand,
-  QueryCommand,
-} from "@aws-sdk/lib-dynamodb";
-import { written } from "#/storage/dynamo-table.ts";
+import { type DynamoDBDocumentClient, GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
+import { queryRows, written } from "#/storage/dynamo-table.ts";
 import type { UsageRecord, UsageStore } from "./usage-store.ts";
 
 // Usage has one partition of its own (ADR 0023): it isn't any production's, and about 30
@@ -54,23 +49,13 @@ export function dynamoUsageStore(db: DynamoDBDocumentClient, tableName: string):
     },
 
     async since(from) {
-      const records: UsageRecord[] = [];
-      let startKey: Record<string, unknown> | undefined;
-      do {
-        const page = await db.send(
-          new QueryCommand({
-            TableName: tableName,
-            // Every event's key starts with its time, a digit; the SINCE marker sorts after.
-            KeyConditionExpression: "pk = :pk AND sk BETWEEN :from AND :to",
-            ExpressionAttributeValues: { ":pk": USAGE, ":from": from, ":to": "9" },
-            ConsistentRead: true,
-            ExclusiveStartKey: startKey,
-          }),
-        );
-        records.push(...(page.Items ?? []).filter((row) => !isGoneUse(row)).map(asRecord));
-        startKey = page.LastEvaluatedKey;
-      } while (startKey);
-      return records;
+      const rows = await queryRows(db, {
+        TableName: tableName,
+        // Every event's key starts with its time, a digit; the SINCE marker sorts after.
+        KeyConditionExpression: "pk = :pk AND sk BETWEEN :from AND :to",
+        ExpressionAttributeValues: { ":pk": USAGE, ":from": from, ":to": "9" },
+      });
+      return rows.filter((row) => !isGoneUse(row)).map(asRecord);
     },
 
     async recordedSince() {

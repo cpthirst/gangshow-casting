@@ -1,11 +1,19 @@
 <script setup lang="ts">
-import { departments, ItemImageLinks, type StoreId, stores, storeTitle } from "@app/shared";
-import { computed, ref, watch } from "vue";
+import {
+  DescribeStoreImageRequest,
+  departments,
+  ItemImageLinks,
+  type StoreId,
+  stores,
+  storeTitle,
+} from "@app/shared";
+import { computed, nextTick, ref, shallowRef, watch } from "vue";
 import FileUpload from "@/components/production/FileUpload.vue";
 import ImageGrid from "@/components/production/ImageGrid.vue";
-import { useFileRemoval } from "@/composables/useFileRemoval.ts";
+import StoreImageDialog from "@/components/production/StoreImageDialog.vue";
+import { dropThenRefocus, useFileRemoval } from "@/composables/useFileRemoval.ts";
 import { showPageTitle } from "@/router/index.ts";
-import { openOrDownload } from "@/services/file-open.ts";
+import { goneSinceLoaded, openOrDownload } from "@/services/file-open.ts";
 import { loadData } from "@/services/load-data.ts";
 import {
   storeImageLinkPath,
@@ -13,18 +21,20 @@ import {
   storeImagePath,
   storeUploadsPath,
 } from "@/services/production.ts";
-import { canChangeStore } from "@/services/sign-in.ts";
+import { canChangeStore, sendJson } from "@/services/sign-in.ts";
 import { opensInBrowser, sortFiles } from "@/utils/file-display.ts";
 
 // One of the show's stores, from the shared list (stores FR3): its images in the gallery's
 // grid and viewer, from one request for their links (FR6), whichever production is open, as
 // stores belong to none (FR2, ADR 0043). Those who may change the store add images through the
-// shared upload area, which takes only images here, and remove them with the trash icon an
-// item's thumbnails have (FR4, FR12, FR19).
+// shared upload area, which takes only images here, remove them with the trash icon an item's
+// thumbnails have, and describe them from a pencil on each thumbnail and in the viewer (FR4,
+// FR12, FR15, FR19).
 
 const props = defineProps<{ store: StoreId }>();
 
 type Links = ItemImageLinks["links"];
+type Described = Pick<Links[number], "name" | "description">;
 type State = { status: "loading" } | { status: "error" } | { status: "loaded"; links: Links };
 
 const state = ref<State>({ status: "loading" });
@@ -33,6 +43,10 @@ const title = computed(() => storeTitle(props.store));
 // failed.
 const problem = ref<string>();
 const { deleting, remove: removeFile } = useFileRemoval();
+// The image whose dialog is open, and its pencil, which has focus again once it closes.
+const editing = shallowRef<{ image: Described; from: HTMLElement }>();
+const saving = ref(false);
+const editError = ref("");
 
 let loads = 0;
 
@@ -54,6 +68,7 @@ watch(
     showPageTitle(title.value);
     state.value = { status: "loading" };
     problem.value = undefined;
+    editing.value = undefined;
     void load();
   },
   { immediate: true },
@@ -74,13 +89,70 @@ async function choose({ name }: { name: string }, download = false) {
 // so, and the grid catches up with storage. A store switched to meanwhile isn't this one.
 async function remove({ name }: { name: string }, event: MouseEvent) {
   const store = props.store;
-  const removal = await removeFile(name, storeImagePath(store, name), event, () => {
-    if (props.store !== store || state.value.status !== "loaded") return;
-    state.value.links = state.value.links.filter((link) => link.name !== name);
-  });
+  const removal = await removeFile(name, storeImagePath(store, name), event, drop(store, name));
   if (!removal || props.store !== store) return;
   problem.value = removal.problem;
   if (removal.gone) await load();
+}
+
+// Takes an image off the grid, unless another store has been switched to since.
+const drop = (store: StoreId, name: string) => () => {
+  if (props.store !== store || state.value.status !== "loaded") return;
+  state.value.links = state.value.links.filter((link) => link.name !== name);
+};
+
+function startEditing(image: Described, from: HTMLElement) {
+  editError.value = "";
+  editing.value = { image, from };
+}
+
+// Closes the dialog first: until it has gone, the page behind it can't take focus. Gives back
+// the pencil it was opened from.
+async function stopEditing() {
+  const from = editing.value?.from;
+  editing.value = undefined;
+  await nextTick();
+  return from;
+}
+
+const finishEditing = async () => (await stopEditing())?.focus();
+
+// The link with its description replaced; "" leaves it none.
+function describedAs(link: Links[number], description: string) {
+  const { description: _old, ...undescribed } = link;
+  return description ? { ...undescribed, description } : undescribed;
+}
+
+// For everyone (FR15), "" clearing it. An image deleted since the page loaded says so, and
+// the grid catches up with storage. A store switched to meanwhile isn't this one.
+async function describe(typed: string) {
+  const store = props.store;
+  const name = editing.value?.image.name;
+  if (name === undefined) return;
+  // Trimmed as the API keeps it.
+  const { description } = DescribeStoreImageRequest.parse({ description: typed });
+  saving.value = true;
+  try {
+    const res = await sendJson(storeImagePath(store, name), "PUT", { description });
+    if (props.store !== store) return;
+    if (res.status === 404) {
+      await dropThenRefocus(await stopEditing(), ".thumb-edit", drop(store, name));
+      problem.value = goneSinceLoaded(name).problem;
+      await load();
+      return;
+    }
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (state.value.status === "loaded") {
+      state.value.links = state.value.links.map((link) =>
+        link.name === name ? describedAs(link, description) : link,
+      );
+    }
+    await finishEditing();
+  } catch {
+    editError.value = "Couldn't save the description. Try again.";
+  } finally {
+    saving.value = false;
+  }
 }
 </script>
 
@@ -109,12 +181,24 @@ async function remove({ name }: { name: string }, event: MouseEvent) {
       :images="state.links"
       :given-links="state.links"
       :may-remove="canChangeStore(store)"
+      :may-edit="canChangeStore(store)"
       :deleting="deleting"
       :problem="problem"
       @choose="choose($event)"
       @download="choose($event, true)"
       @remove="remove"
+      @edit="startEditing"
     />
     <p v-else data-test="no-images" tabindex="-1">The {{ departments[store].name }} store has no images yet.</p>
+    <StoreImageDialog
+      v-if="editing"
+      :key="editing.image.name"
+      :name="editing.image.name"
+      :description="editing.image.description ?? ''"
+      :saving="saving"
+      :error="editError"
+      @save="describe"
+      @cancel="finishEditing"
+    />
   </template>
 </template>

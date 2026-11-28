@@ -4,7 +4,12 @@ import {
   type DynamoDBClient,
   TransactionCanceledException,
 } from "@aws-sdk/client-dynamodb";
-import { DeleteCommand, DynamoDBDocumentClient, QueryCommand } from "@aws-sdk/lib-dynamodb";
+import {
+  DeleteCommand,
+  DynamoDBDocumentClient,
+  QueryCommand,
+  type QueryCommandInput,
+} from "@aws-sdk/lib-dynamodb";
 
 // The production data table (ADR 0015): partition key "pk" and sort key "sk", matching
 // infra/lib/app-stack.ts. Each production is one partition; each entity is one item.
@@ -25,31 +30,44 @@ export function partitionFor(productionId: string) {
   return `PROD#${productionId}`;
 }
 
-/** Every item in a production whose sort key starts with `prefix`, read consistently, so a
- *  read straight after a write sees it. */
-export async function queryAll(
+/** Every row a query matches, page by page, read consistently, so a read straight after a
+ *  write sees it. */
+export async function queryRows(
   db: DynamoDBDocumentClient,
-  tableName: string,
-  productionId: string,
-  prefix: string,
+  query: Omit<QueryCommandInput, "ConsistentRead" | "ExclusiveStartKey">,
 ) {
   const items: Record<string, unknown>[] = [];
   let startKey: Record<string, unknown> | undefined;
   do {
     const page = await db.send(
-      new QueryCommand({
-        TableName: tableName,
-        KeyConditionExpression: "pk = :pk AND begins_with(sk, :prefix)",
-        ExpressionAttributeValues: { ":pk": partitionFor(productionId), ":prefix": prefix },
-        ConsistentRead: true,
-        ExclusiveStartKey: startKey,
-      }),
+      new QueryCommand({ ...query, ConsistentRead: true, ExclusiveStartKey: startKey }),
     );
     items.push(...(page.Items ?? []));
     startKey = page.LastEvaluatedKey;
   } while (startKey);
   return items;
 }
+
+/** Every row in a partition whose sort key starts with `prefix`. */
+export const queryPartition = (
+  db: DynamoDBDocumentClient,
+  tableName: string,
+  pk: string,
+  prefix: string,
+) =>
+  queryRows(db, {
+    TableName: tableName,
+    KeyConditionExpression: "pk = :pk AND begins_with(sk, :prefix)",
+    ExpressionAttributeValues: { ":pk": pk, ":prefix": prefix },
+  });
+
+/** Every item in a production whose sort key starts with `prefix`. */
+export const queryAll = (
+  db: DynamoDBDocumentClient,
+  tableName: string,
+  productionId: string,
+  prefix: string,
+) => queryPartition(db, tableName, partitionFor(productionId), prefix);
 
 /** Deletes, for good, every row in a production whose sort key starts with `prefix` and that
  *  `drop` picks. */

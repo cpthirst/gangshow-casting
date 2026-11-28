@@ -25,6 +25,7 @@ import { createRemoveProp } from "#/production/props/remove-prop.ts";
 import { createUpdateProp } from "#/production/props/update-prop.ts";
 import { createCountStoreImages } from "#/production/stores/count-store-images.ts";
 import { createDeleteStoreImage } from "#/production/stores/delete-store-image.ts";
+import { createDescribeStoreImage } from "#/production/stores/describe-store-image.ts";
 import { createGetStoreImageLink } from "#/production/stores/get-store-image-link.ts";
 import { createGetStoreImageLinks } from "#/production/stores/get-store-image-links.ts";
 import type { StoreImageStore } from "#/production/stores/store-image-store.ts";
@@ -74,6 +75,7 @@ export function createRoutes(
     micPlots,
     micPlotNotes,
     productions,
+    storeDescriptions,
   } = stores;
   const removeOutOfGang = outOfGangRemoval(stores);
   const { scenery: sceneryFiles, sfx: sfxFiles, wardrobe: wardrobeFiles } = files;
@@ -204,10 +206,14 @@ export function createRoutes(
     ),
     "DELETE /api/productions/{productionId}/roles/{roleId}": createRemoveRole(roles, stores),
     "GET /api/stores/image-counts": createCountStoreImages(storeImages),
-    "GET /api/stores/{storeId}/image-links": createGetStoreImageLinks(storeImages),
+    "GET /api/stores/{storeId}/image-links": createGetStoreImageLinks(
+      storeImages,
+      storeDescriptions,
+    ),
     "GET /api/stores/{storeId}/image-link": createGetStoreImageLink(storeImages),
     "POST /api/stores/{storeId}/uploads": createUploadStoreImage(storeImages),
-    "DELETE /api/stores/{storeId}/images": createDeleteStoreImage(storeImages),
+    "PUT /api/stores/{storeId}/images": createDescribeStoreImage(storeImages, storeDescriptions),
+    "DELETE /api/stores/{storeId}/images": createDeleteStoreImage(storeImages, storeDescriptions),
     ...createUsageRoutes(usage),
   };
 }

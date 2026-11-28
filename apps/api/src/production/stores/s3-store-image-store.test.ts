@@ -66,4 +66,18 @@ describe("stores images in a bucket", () => {
     expect(await store().remove("wardrobe", "tunic.jpg")).toBe("gone");
     expect(s3.commandCalls(DeleteObjectCommand)).toEqual([]);
   });
+
+  it("says whether the store holds an image, looking only in its folder", async () => {
+    s3.on(HeadObjectCommand).resolves({});
+    s3.on(HeadObjectCommand, { Key: "stores/wardrobe/cloak.jpg" }).rejects(
+      new NotFound({ message: "", $metadata: {} }),
+    );
+
+    expect(await store().has("wardrobe", "crown.jpg")).toBe(true);
+    expect(await store().has("wardrobe", "cloak.jpg")).toBe(false);
+    expect(s3.commandCalls(HeadObjectCommand)[0]?.args[0].input).toEqual({
+      Bucket: BUCKET,
+      Key: "stores/wardrobe/crown.jpg",
+    });
+  });
 });

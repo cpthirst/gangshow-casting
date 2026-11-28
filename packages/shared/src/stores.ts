@@ -63,6 +63,28 @@ export const StoreImageCounts = z.strictObject({
 });
 export type StoreImageCounts = z.infer<typeof StoreImageCounts>;
 
+/** The most a stores image's description holds, in characters (stores FR15). */
+export const MAX_DESCRIPTION_LENGTH = 300;
+
+/** A stores image's description, as kept and given with its link: an image with none has none,
+ *  never "" (stores FR15, FR17). */
+export const StoreImageDescription = z.string().min(1).max(MAX_DESCRIPTION_LENGTH);
+
+/** Every store's image descriptions, by store then image name, as the API keeps them locally:
+ *  a store or image with none is left out. */
+export const StoreDescriptions = z.partialRecord(
+  z.enum(storeIds),
+  z.record(z.string(), StoreImageDescription),
+);
+export type StoreDescriptions = z.infer<typeof StoreDescriptions>;
+
+/** PUT /api/stores/{storeId}/images?name=…: the image's description, trimmed before its length
+ *  is checked, as notes are; "" clears it (stores FR15). */
+export const DescribeStoreImageRequest = z.strictObject({
+  description: z.string().trim().max(MAX_DESCRIPTION_LENGTH),
+});
+export type DescribeStoreImageRequest = z.infer<typeof DescribeStoreImageRequest>;
+
 /** The stores' folder in file storage, beside the productions', whose folders are their
  *  years, so no production's clean-up reaches it (ADR 0036, ADR 0043). */
 export const STORES_FOLDER = "stores";

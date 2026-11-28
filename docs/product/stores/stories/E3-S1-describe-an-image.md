@@ -2,7 +2,7 @@
 id: stores.E3.S1
 title: Describe a stores image
 epic: E3
-status: ready
+status: done
 ---
 
 ## Story

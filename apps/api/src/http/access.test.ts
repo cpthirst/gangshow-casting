@@ -158,29 +158,37 @@ describe("a change to a store", () => {
     },
   );
 
-  it("refuses a Director's removal of a Scenery store image with the Scenery department's refusal", async () => {
-    const reached = vi.fn(async () => ({ statusCode: 204 }));
-    const api = lambdaEntry(
-      { "DELETE /api/stores/{storeId}/images": reached },
-      inMemoryProductionListStore(["2027", "2028"]),
-    );
+  it.each([
+    ["DELETE", "removal of a Scenery", "scenery", "You can view the scenery, but not change it."],
+    [
+      "PUT",
+      "description of a Wardrobe",
+      "wardrobe",
+      "You can view the wardrobe, but not change it.",
+    ],
+  ] as const)(
+    "refuses a Director's %s %s store image with the department's refusal",
+    async (method, _change, store, message) => {
+      const reached = vi.fn(async () => ({ statusCode: 204 }));
+      const api = lambdaEntry(
+        { [`${method} /api/stores/{storeId}/images`]: reached },
+        inMemoryProductionListStore(["2027", "2028"]),
+      );
 
-    const res = await api(
-      request(
-        "DELETE",
-        "/api/stores/scenery/images",
-        { queryStringParameters: { name: "throne.jpg" } },
-        "[director]",
-      ),
-    );
+      const res = await api(
+        request(
+          method,
+          `/api/stores/${store}/images`,
+          { queryStringParameters: { name: "crown.jpg" }, body: '{"description":"Gold"}' },
+          "[director]",
+        ),
+      );
 
-    expect(res.statusCode).toBe(403);
-    expect(JSON.parse(res.body ?? "")).toEqual({
-      message: "You can view the scenery, but not change it.",
-      department: "scenery",
-    });
-    expect(reached).not.toHaveBeenCalled();
-  });
+      expect(res.statusCode).toBe(403);
+      expect(JSON.parse(res.body ?? "")).toEqual({ message, department: store });
+      expect(reached).not.toHaveBeenCalled();
+    },
+  );
 
   it("lets nobody but an admin past for a store the list doesn't hold, so a gap fails safe", async () => {
     const refused = await send("sfx", "[stage tech wardrobe director]");

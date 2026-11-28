@@ -1,6 +1,7 @@
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h } from "vue";
+import { reduceMotion } from "./useImageViewer.fixture.ts";
 import { useImageViewer } from "./useImageViewer.ts";
 
 // The viewer is PhotoSwipe's own, run as it is: these check what iCUE hands it and asks of it.
@@ -27,19 +28,17 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-/** Whether the device is set to reduce motion, which PhotoSwipe reads. */
-function reduceMotion(reduce: boolean) {
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: reduce && query.includes("prefers-reduced-motion"),
-    media: query,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  }));
-}
-
-/** A page of thumbnails, one per name, that opens the viewer on the one chosen. */
-function mountThumbnails(names: string[], sizes: Partial<Record<string, [number, number]>> = {}) {
-  const actions = { open: vi.fn(), download: vi.fn() };
+/** A page of thumbnails, one per name, that opens the viewer on the one chosen: each with any
+ *  description given, and an edit for the viewer if the page has one. */
+function mountThumbnails(
+  names: string[],
+  sizes: Partial<Record<string, [number, number]>> = {},
+  {
+    descriptions = {},
+    edits = false,
+  }: { descriptions?: Record<string, string>; edits?: boolean } = {},
+) {
+  const actions = { open: vi.fn(), download: vi.fn(), ...(edits && { edit: vi.fn() }) };
   let viewer: ReturnType<typeof useImageViewer> | undefined;
   const wrapper = mount(
     defineComponent({
@@ -59,7 +58,15 @@ function mountThumbnails(names: string[], sizes: Partial<Record<string, [number,
     const [width, height] = sizes[name] ?? [0, 0];
     const thumbnail = thumbnails[at];
     if (!thumbnail) throw new Error(`No thumbnail for ${name}`);
-    return { name, src: `https://files.example/${name}`, width, height, thumbnail };
+    const description = descriptions[name];
+    return {
+      name,
+      src: `https://files.example/${name}`,
+      width,
+      height,
+      thumbnail,
+      ...(description && { description }),
+    };
   });
   return {
     wrapper,
@@ -88,6 +95,7 @@ const shownImage = () =>
 // How long PhotoSwipe's opening, closing and zooming take.
 const transitionTime = () => viewer()?.style.getPropertyValue("--pswp-transition-duration");
 const shownName = () => document.querySelector(".pswp__name")?.textContent;
+const shownDescription = () => document.querySelector(".pswp__description");
 const press = (key: string) =>
   document.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
 // Without animating, PhotoSwipe closes once the moment's events have run.
@@ -281,5 +289,44 @@ describe("The image viewer", () => {
     await settle();
 
     expect(viewer()).toBeNull();
+  });
+
+  it("shows the image's description under its name, as text, and none for one without", async () => {
+    reduceMotion(true);
+    const descriptions = {
+      "backdrop.png": "Gold, fits a child's head",
+      "wings.webp": "<b>bold</b>",
+    };
+    await mountThumbnails(SCENERY, {}, { descriptions }).view("backdrop.png");
+
+    expect(shownDescription()?.textContent).toBe("Gold, fits a child's head");
+    button("Next").click();
+    expect(shownDescription()?.textContent).toBe("");
+    button("Next").click();
+    expect(shownDescription()?.textContent).toBe("<b>bold</b>");
+    expect(shownDescription()?.querySelector("b")).toBeNull();
+  });
+
+  it("has an Edit button named for the image shown, which closes the viewer, then hands it to the page", async () => {
+    reduceMotion(true);
+    const page = mountThumbnails(SCENERY, {}, { edits: true });
+    await page.view("set-plan.jpg");
+    button("Next").click();
+    // A tooltip on hover, as the viewer's other buttons have.
+    expect(button("Edit wings.webp").title).toBe("Edit");
+
+    button("Edit wings.webp").click();
+    expect(page.actions.edit).not.toHaveBeenCalled();
+    await settle();
+
+    expect(viewer()).toBeNull();
+    expect(page.actions.edit?.mock.calls).toEqual([["wings.webp"]]);
+  });
+
+  it("has no Edit button when the page has nothing to edit", async () => {
+    reduceMotion(true);
+    await mountThumbnails(SCENERY).view("set-plan.jpg");
+
+    expect(document.querySelector(".pswp__button--edit")).toBeNull();
   });
 });

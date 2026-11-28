@@ -97,6 +97,13 @@ export async function localFilesIn(folder: string, place: string): Promise<ItemF
   return sized.flat();
 }
 
+/** Whether a place in the local folder has a file of that name. The name is a valid
+ *  ItemFileName. */
+export async function localHas(folder: string, place: string, name: string) {
+  const found = await ifExists(() => stat(join(folder, place, name)));
+  return found?.isFile() === true;
+}
+
 /** The dev server's link to a file in a place in the local folder; undefined if it isn't
  *  there. The name is a valid ItemFileName. */
 export async function localLinkTo(
@@ -105,8 +112,7 @@ export async function localLinkTo(
   name: string,
   options?: LinkOptions,
 ) {
-  const found = await ifExists(() => stat(join(folder, place, name)));
-  return found?.isFile() ? localFileLink(place, name, options) : undefined;
+  return (await localHas(folder, place, name)) ? localFileLink(place, name, options) : undefined;
 }
 
 /** Where the dev server takes a file for a place in the local folder, or "taken" if the place
