@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.66.0](https://github.com/cpthirst/gangshow-casting/compare/v1.65.0...v1.66.0) (2026-11-28)
+
+
+### Features
+
+* **web,api,shared:** upload many files at once, and a Stores overview (stores.E2) ([#251](https://github.com/cpthirst/gangshow-casting/issues/251)) ([61c5e4b](https://github.com/cpthirst/gangshow-casting/commit/61c5e4b9b921295ab705d16b5a8511ab794c9432))
+
 ## [1.65.0](https://github.com/cpthirst/gangshow-casting/compare/v1.64.0...v1.65.0) (2026-11-28)
 
 
