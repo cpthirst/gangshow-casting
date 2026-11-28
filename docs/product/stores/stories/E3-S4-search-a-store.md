@@ -7,11 +7,11 @@ status: ready
 
 ## Story
 
-As anyone planning a show, I want to search a store's images by name or description, so that I can answer "have we got a crown?" without scrolling through hundreds of photos, including ones destroyed in case we need to rebuild them.
+As anyone planning a show, I want to search a store's images by name or description, so that I can answer "have we got a crown?" without scrolling through hundreds of photos, including ones retired in case we need to rebuild them.
 
 ## Acceptance criteria
 
-In each AC, the Wardrobe store has cloak.jpg ("Red velvet, adult size"), crown.jpg ("Gold, child's size"), tunic.jpg and gold-sash.jpg, which is destroyed. Anyone signed in is on its page.
+In each AC, the Wardrobe store has cloak.jpg ("Red velvet, adult size"), crown.jpg ("Gold, child's size"), tunic.jpg and gold-sash.jpg, which is retired. Anyone signed in is on its page.
 
 ### AC1: The store page has a search
 Then above the grid there's a labelled search field, like the Cast page's filters, and a live count of "4 images"
@@ -28,7 +28,7 @@ Then the grid shows only cloak.jpg
 When they type "GOLD"
 Then the grid shows crown.jpg, then gold-sash.jpg greyed out at the bottom
 
-### AC5: Destroyed images can be found and opened
+### AC5: Retired images can be found and opened
 Given the search from AC4
 When they open gold-sash.jpg
 Then the viewer opens it, with its info button
@@ -59,9 +59,9 @@ Then there's no search, only the empty message
 ## Notes
 
 - FRs: FR33
-- Depends on: stores.E3.S3 (destroyed images in the results), stores.E3.S1 (descriptions)
+- Depends on: stores.E3.S3 (retired images in the results), stores.E3.S1 (descriptions)
 - Filtering happens in the browser on the store's one request (FR6's performance note). No new API.
-- Matching is plain text, not whole words: "gold" matches "Gold, child's size" and gold-sash.jpg. A destroy reason isn't searched.
+- Matching is plain text, not whole words: "gold" matches "Gold, child's size" and gold-sash.jpg. A reason for retiring isn't searched.
 - The filter bar and live count follow the Cast page's (`CastPage.vue`). If that markup would be copied a second time, extract the shared piece first (CLAUDE.md, "Extend the shared piece").
 - Decided by Nick Hirst, 2026-11-28: the search is on each store page, not across stores.
 - Out of scope: searching across all stores from the overview; keeping the search in the URL.

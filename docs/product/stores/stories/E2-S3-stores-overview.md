@@ -51,6 +51,6 @@ Then the page says it couldn't load the stores, as the store page does
 - The overview reads the shared list of stores (FR3), so its rows, names and links come from one place (AC5 checks that once).
 - The counts come from one request, not one per store.
 - What Stores is for, and that it outlasts every production, goes in the Help entry (E5.S1), not on the page (CLAUDE.md, "Let the layout explain itself"). Decided by Nick Hirst, 2026-11-28.
-- When E3.S3 adds Destroy, the counts cover only images still in store.
+- When E3.S3 adds Retire, the counts cover only images still in store.
 - A new page, so offer the user a browser layout walk for it; don't add one unasked.
 - Out of scope: thumbnails or a preview of each store on the overview; search across stores.

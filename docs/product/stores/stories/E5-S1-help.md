@@ -25,11 +25,11 @@ Then it says who can change the Scenery, Props and Wardrobe stores, read from th
 
 ### AC4: It says what can be done there
 Given the Help entry for the store page
-Then it mentions adding many photos at once, the pencil for a name and description, destroying and restoring an item, searching the store, and the Word catalogue of four photos to a page with destroyed items last
+Then it mentions adding many photos at once, the pencil for a name and description, retiring and restoring an item, searching the store, and the Word catalogue of four photos to a page with retired items last
 
 ### AC5: It repeats the safeguarding rule
 Given the Help entry for the store page
-Then it says not to photograph cast members, and not to name them in descriptions or destroy reasons
+Then it says not to photograph cast members, and not to name them in descriptions or reasons for retiring
 
 ### AC6: The production file pages' Help says they take many files
 Given the Help entries for the Scenery, SFX and Wardrobe pages
