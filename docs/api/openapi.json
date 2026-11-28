@@ -3684,6 +3684,33 @@
         }
       }
     },
+    "/api/stores/image-counts": {
+      "get": {
+        "tags": [
+          "Stores"
+        ],
+        "summary": "How many images each store holds",
+        "description": "**Needs:** anyone signed in. One count for each store, counting only its JPG, PNG, GIF and WebP files.",
+        "x-permission": {
+          "who": "anyone signed in"
+        },
+        "responses": {
+          "200": {
+            "description": "The counts, by store.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreImageCounts"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
     "/api/stores/{storeId}/image-links": {
       "get": {
         "tags": [
@@ -5049,6 +5076,7 @@
                   "casting-items",
                   "production-overview",
                   "cast-flow",
+                  "stores-overview",
                   "scenery-stores",
                   "props-stores",
                   "wardrobe-stores",
@@ -6036,6 +6064,35 @@
         ],
         "additionalProperties": false
       },
+      "StoreImageCounts": {
+        "type": "object",
+        "properties": {
+          "counts": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "scenery",
+                "props",
+                "wardrobe"
+              ]
+            },
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "required": [
+              "scenery",
+              "props",
+              "wardrobe"
+            ]
+          }
+        },
+        "required": [
+          "counts"
+        ],
+        "additionalProperties": false
+      },
       "UpdateCastMemberRequest": {
         "type": "object",
         "properties": {
@@ -6182,6 +6239,7 @@
                       "casting-items",
                       "production-overview",
                       "cast-flow",
+                      "stores-overview",
                       "scenery-stores",
                       "props-stores",
                       "wardrobe-stores",
@@ -6222,7 +6280,7 @@
             }
           },
           "features": {
-            "maxItems": 29,
+            "maxItems": 30,
             "type": "array",
             "items": {
               "type": "object",
@@ -6237,6 +6295,7 @@
                     "casting-items",
                     "production-overview",
                     "cast-flow",
+                    "stores-overview",
                     "scenery-stores",
                     "props-stores",
                     "wardrobe-stores",

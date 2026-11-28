@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   type Access,
   type AnyOf,
@@ -54,6 +55,13 @@ export const storePageName = (store: StoreId) => `${store}-stores` as const;
 
 /** A store's title: "Scenery stores". */
 export const storeTitle = (store: StoreId) => `${departments[store].name} stores`;
+
+/** GET /api/stores/image-counts: how many images each store in the shared list holds, from one
+ *  request, for the Stores overview (stores FR27). */
+export const StoreImageCounts = z.strictObject({
+  counts: z.record(z.enum(storeIds), z.number().int().min(0)),
+});
+export type StoreImageCounts = z.infer<typeof StoreImageCounts>;
 
 /** The stores' folder in file storage, beside the productions', whose folders are their
  *  years, so no production's clean-up reaches it (ADR 0036, ADR 0043). */

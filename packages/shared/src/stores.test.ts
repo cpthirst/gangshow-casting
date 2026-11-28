@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { mayChangeStore, storeIds, storeOf, stores, storeTitle } from "./stores.ts";
+import {
+  mayChangeStore,
+  StoreImageCounts,
+  storeIds,
+  storeOf,
+  stores,
+  storeTitle,
+} from "./stores.ts";
 
 describe("the stores", () => {
   it("are Scenery's, Props' and Wardrobe's, in that order, each titled by its department", () => {
@@ -27,5 +34,14 @@ describe("the stores", () => {
       "Props images only: no photos of cast members.",
       "Costume designs and images only: no photos of cast members.",
     ]);
+  });
+
+  it("count their images with one count for each store, never another's", () => {
+    const counts = { scenery: 12, props: 1, wardrobe: 0 };
+
+    expect(StoreImageCounts.safeParse({ counts }).success).toBe(true);
+    expect(StoreImageCounts.safeParse({ counts: { scenery: 12, props: 1 } }).success).toBe(false);
+    expect(StoreImageCounts.safeParse({ counts: { ...counts, sfx: 2 } }).success).toBe(false);
+    expect(StoreImageCounts.safeParse({ counts: { ...counts, props: -1 } }).success).toBe(false);
   });
 });

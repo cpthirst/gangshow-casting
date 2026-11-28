@@ -11,6 +11,7 @@ export const MenuPageName = z.enum([
   "casting-items",
   "production-overview",
   "cast-flow",
+  "stores-overview",
   ...storeIds.map(storePageName),
   "help",
   "accounts",

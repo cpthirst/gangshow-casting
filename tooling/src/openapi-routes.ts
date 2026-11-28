@@ -48,6 +48,7 @@ import {
   SaveRunningOrderRequest,
   SetAccess,
   SetEnabled,
+  StoreImageCounts,
   UpdateCastMemberRequest,
   UpdateRoleRequest,
   UsageQuery,
@@ -522,6 +523,12 @@ export const routeDocs: Record<RouteKey, RouteDoc> = {
   },
   [`GET ${PRODUCTION}/mic-plot-notes`]: listNotes("mic-plot"),
   [`PUT ${ITEM}/mic-plot-notes`]: saveNotes("mic-plot"),
+  "GET /api/stores/image-counts": {
+    tag: "Stores",
+    summary: "How many images each store holds",
+    description: "One count for each store, counting only its JPG, PNG, GIF and WebP files.",
+    success: ok("The counts, by store.", StoreImageCounts),
+  },
   "GET /api/stores/{storeId}/image-links": {
     tag: "Stores",
     summary: "Short-lived links to each of a store's images",

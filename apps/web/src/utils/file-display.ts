@@ -14,6 +14,12 @@ import { icons } from "./icons.ts";
 export const replaceQuestion = (name: string) =>
   `Replace ${name}? The old copy can't be brought back.`;
 
+/** What the page asks once before replacing the files a batch kept back (stores FR11). */
+export const replaceFilesQuestion = (count: number) =>
+  count === 1
+    ? "Replace 1 file? The old copy can't be brought back."
+    : `Replace ${count} files? The old copies can't be brought back.`;
+
 /** Why the page won't upload a file, before asking the API: it's too big (FR8), or a store's
  *  upload, which takes only images, isn't one (stores FR11); undefined if it may. */
 export function uploadRefusal({ name, size }: { name: string; size: number }, forStore = false) {
@@ -23,6 +29,19 @@ export function uploadRefusal({ name, size }: { name: string; size: number }, fo
   if (size > MAX_ITEM_FILE_BYTES) return `${name} is over 100 MB, so it wasn't uploaded.`;
   return undefined;
 }
+
+/** Why a batch kept a file back: its name is already there, so it waits to be replaced
+ *  (stores FR11). */
+export const keptBackReason = (name: string) =>
+  `There's already a file called ${name}, so it wasn't uploaded.`;
+
+/** Why a batch didn't upload a file a second time under one name: it keeps the first. */
+export const twiceInBatchReason = (name: string) =>
+  `${name} is in the batch twice, so the second wasn't uploaded.`;
+
+/** What the page says when an upload failed on the way. */
+export const failedUploadReason = (name: string) =>
+  `${name} wasn't uploaded. Check your connection and try again.`;
 
 /** Whether choosing the department's file opens it in a new tab, rather than downloading it. */
 export const opensInBrowser = (name: string, department: DepartmentId) =>
