@@ -80,6 +80,7 @@ The Chester Gang Show keeps scenery, props and costumes in stores from one year 
 
 ### Deleting
 - **FR19**: The trash icon on a thumbnail deletes the image and its description, with the same confirm as a file (production-scenery FR11).
+- **FR35**: Someone who can change a store sees a small checkbox over the top-left corner of each tile's photo. Ticking any shows a "Remove N images" button beside the search, which asks once ("Remove 2 images? This can't be undone.") and removes every ticked image. Only images the search shows stay ticked; any that can't be removed stay ticked and say so.
 
 ### The Stores overview
 - **FR27**: The Stores section opens with an **Overview** listing every store in the shared list (FR3), each with how many images it holds and a link to its page. It is the same in every production, and records a visit for Usage.
@@ -88,7 +89,7 @@ The Chester Gang Show keeps scenery, props and costumes in stores from one year 
 ### Retired items
 - **FR29**: Someone who can change a store (FR4) can mark an image **retired** with a Retire button, with a moon icon (Font Awesome `faMoon`, apart from the trash can that deletes), on its thumbnail and in the viewer. A labelled dialog asks for the **Date retired** (today by default) and a **Reason** (required, up to 300 characters, the count shown only near the limit). The image stays in file storage; nothing is deleted.
 - **FR30**: A retired image shows greyed out, after the images still in store, in name order. It can still be opened, viewed, downloaded, edited and deleted. The overview's counts (FR27) cover only images still in store.
-- **FR31**: The viewer shows an info button beside download on a retired image, for anyone signed in, giving the date, the reason and the username of who recorded it (ADR 0018).
+- **FR31**: The viewer shows an info button beside download on a retired image, for anyone signed in, giving the date and the reason. Who retired it isn't kept (decided 2026-11-28: team data stays as CLAUDE.md lists it).
 - **FR32**: Someone who can change the store can **Restore** a retired image from its info, after a confirm, which clears its date and reason. The API refuses retire and restore from anyone else with the department's refusal (ADR 0035).
 
 ### Search
