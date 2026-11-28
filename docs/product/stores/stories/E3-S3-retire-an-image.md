@@ -14,7 +14,7 @@ As a Scenery, Props or Wardrobe manager, I want to mark an item as retired, with
 In each AC, the Props store has barrel.jpg, crown.jpg and throne.jpg ("Painted wood, heavy"), and someone with Stage is on its page, unless the AC says otherwise.
 
 ### AC1: Someone who can change the store sees Retire
-Then each image that isn't retired has a Retire button, with the archive-box icon, on its thumbnail and in the viewer, named for the image ("Retire throne.jpg")
+Then each image that isn't retired has a Retire button, with the moon icon, on its thumbnail and in the viewer, named for the image ("Retire throne.jpg")
 
 ### AC2: Nobody else sees it, and the API refuses them
 Given someone with only Director is on the Props stores page
@@ -89,8 +89,14 @@ Then the page says it's no longer in the store, and the grid catches up
 - Depends on: stores.E3.S1 (the dialog and the 300-character count follow the description's), stores.E2.S3 (AC13)
 - Retiring keeps the image in file storage. Its date, reason and who recorded it (the account's username, ADR 0018) are stored beside its description, so the ADR from E1.S1 is amended to say so. No new AWS resource.
 - Safeguarding: a reason is about the item. Help (E5.S1) says not to name cast members in it, as for descriptions. It's shown as text, never as HTML.
-- The icon comes from the app's shared Font Awesome set (`utils/icons.ts`). Pick one that reads as "no longer usable", such as `faBan`, distinct from the trash icon.
+- The icon comes from the app's shared Font Awesome set (`utils/icons.ts`). It is `faMoon`, a moon: the item is retired, not gone, distinct from the trash icon that deletes.
 - The grid and viewer are shared with the production gallery. The greyed look, the bottom-of-grid order and the info button are options of the shared pieces, off on the production pages, and tested once in the shared pieces' own tests.
 - A retired image keeps its pencil: its name and description can still be edited.
 - Decided by Nick Hirst, 2026-11-28: date and reason, undoable with Restore.
+- Decided by Nick Hirst, 2026-11-28, on ux-reviewer's advice: a tile's icons come off the photo, into a row of their own above it, as a list's icons come first. Three 44px phone icons would cover a 140px tile's whole top strip. Each tile, top to bottom:
+  - the icon row (`.thumb-icons`, no longer positioned over the photo): left-aligned, wrapping as a safety net, the shared `.icon-button` sizes, in the order pencil, Retire, trash. Someone who can't change the store sees no row.
+  - the square photo.
+  - the name on one line, cut short with an ellipsis.
+  - the description, if any, cut to two lines (no space kept when there's none), inside the open button.
+- The grid is `repeat(auto-fill, minmax(8.5rem, 1fr))`: two columns at 320px and 360px, about six on desktop. A retired tile greys only its photo, never its icons, and has a "Retired" `.pill` on its name line, so grey isn't the only sign. Its Retire icon goes, leaving pencil then trash. The production file pages use the same tile: their row holds only the trash, and their images have no description.
 - Out of scope: a history of retirements and restores; retiring several at once.
