@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.67.0](https://github.com/cpthirst/gangshow-casting/compare/v1.66.0...v1.67.0) (2026-11-28)
+
+
+### Features
+
+* **web,api,shared:** edit, retire, search and bulk-remove stores images (stores.E3) ([#253](https://github.com/cpthirst/gangshow-casting/issues/253)) ([22756cc](https://github.com/cpthirst/gangshow-casting/commit/22756cce4743fd547869aa55f5d59ab7e3ca47c1))
+
 ## [1.66.0](https://github.com/cpthirst/gangshow-casting/compare/v1.65.0...v1.66.0) (2026-11-28)
 
 
