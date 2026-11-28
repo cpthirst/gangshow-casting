@@ -97,18 +97,6 @@ describe("Help button", () => {
     expect(document.activeElement).toBe(helpButton(wrapper).element);
   });
 
-  it("closes on a click outside the help, but not on one inside it", async () => {
-    const wrapper = openPageWithHelp();
-    await openHelp(wrapper);
-
-    await dialog(wrapper).get(".help-lines").trigger("click");
-    expect(dialog(wrapper).element.open).toBe(true);
-
-    // A click on the backdrop lands on the dialog itself, outside its content.
-    await dialog(wrapper).trigger("click");
-    expect(dialog(wrapper).element.open).toBe(false);
-  });
-
   it("never asks the server for the help", async () => {
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);

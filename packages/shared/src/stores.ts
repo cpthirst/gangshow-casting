@@ -8,6 +8,7 @@ import {
   STAGE_GROUP,
   WARDROBE_GROUP,
 } from "./api-routes.ts";
+import { UploadedFileName } from "./file-name.ts";
 
 /**
  * The show's stores: what a Production department keeps from one show to the next, outside
@@ -62,6 +63,49 @@ export const StoreImageCounts = z.strictObject({
   counts: z.record(z.enum(storeIds), z.number().int().min(0)),
 });
 export type StoreImageCounts = z.infer<typeof StoreImageCounts>;
+
+/** The most a stores image's description holds, in characters (stores FR15). */
+export const MAX_DESCRIPTION_LENGTH = 300;
+
+/** A stores image's description, as kept and given with its link: an image with none has none,
+ *  never "" (stores FR15, FR17). */
+export const StoreImageDescription = z.string().min(1).max(MAX_DESCRIPTION_LENGTH);
+
+/** A retired stores image's record, kept and sent as PUT /api/stores/{storeId}/retirements?name=…
+ *  (stores FR29 to FR31): the day it was retired, and why, trimmed before its length is
+ *  checked, which it needs; a reason takes a description's limit. The image stays in the
+ *  store. Who retired it isn't kept: it would hold a team member's username for years. */
+export const StoreImageRetirement = z.strictObject({
+  on: z.iso.date(),
+  reason: z.string().trim().min(1).max(MAX_DESCRIPTION_LENGTH),
+});
+export type StoreImageRetirement = z.infer<typeof StoreImageRetirement>;
+
+/** What's kept about a stores image beside the image itself: its description and, once
+ *  retired, its retirement. An image with neither has no details. */
+export const StoreImageDetails = z.strictObject({
+  description: StoreImageDescription.optional(),
+  retired: StoreImageRetirement.optional(),
+});
+export type StoreImageDetails = z.infer<typeof StoreImageDetails>;
+
+/** Every store's image details, by store then image name, as the API keeps them locally: a
+ *  store or image with none is left out. */
+export const StoreDescriptions = z.partialRecord(
+  z.enum(storeIds),
+  z.record(z.string(), StoreImageDetails),
+);
+export type StoreDescriptions = z.infer<typeof StoreDescriptions>;
+
+/** PUT /api/stores/{storeId}/images?name=…: the image's name, which renames it if it differs,
+ *  keeping its extension (stores FR16), and its description, trimmed before its length is
+ *  checked, as notes are; "" clears it (FR15). Both save together, so a refused name changes
+ *  neither. */
+export const EditStoreImageRequest = z.strictObject({
+  name: UploadedFileName,
+  description: z.string().trim().max(MAX_DESCRIPTION_LENGTH),
+});
+export type EditStoreImageRequest = z.infer<typeof EditStoreImageRequest>;
 
 /** The stores' folder in file storage, beside the productions', whose folders are their
  *  years, so no production's clean-up reaches it (ADR 0036, ADR 0043). */

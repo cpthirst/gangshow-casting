@@ -3908,11 +3908,102 @@
       }
     },
     "/api/stores/{storeId}/images": {
+      "put": {
+        "tags": [
+          "Stores"
+        ],
+        "summary": "Rename or describe one of a store's images",
+        "description": "**Needs:** admins, or any of the store's own permissions: stage for scenery; stage for props; wardrobe for wardrobe. Saves the image's name and description together. A new name renames the image, keeping its extension, and its description goes with it. The description is trimmed; an empty one clears it.",
+        "x-permission": {
+          "who": "admins, or any of the store's own permissions",
+          "byStore": {
+            "scenery": [
+              "stage"
+            ],
+            "props": [
+              "stage"
+            ],
+            "wardrobe": [
+              "wardrobe"
+            ]
+          }
+        },
+        "parameters": [
+          {
+            "name": "storeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "scenery",
+                "props",
+                "wardrobe"
+              ]
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "description": "The image to edit.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditStoreImageRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Saved."
+          },
+          "400": {
+            "description": "A name isn't one a file can have, the new name has another extension, or the description is over 300 characters."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "The caller has no permission for this department.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepartmentRefusal"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The department has no store, or the image isn't there."
+          },
+          "409": {
+            "description": "The store has an image of the new name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "tags": [
           "Stores"
         ],
-        "summary": "Delete one of a store's images for good",
+        "summary": "Delete one of a store's images for good, with its description and retirement",
         "description": "**Needs:** admins, or any of the store's own permissions: stage for scenery; stage for props; wardrobe for wardrobe.",
         "x-permission": {
           "who": "admins, or any of the store's own permissions",
@@ -3976,6 +4067,160 @@
           },
           "404": {
             "description": "The department has no store, or the image is already gone."
+          }
+        }
+      }
+    },
+    "/api/stores/{storeId}/retirements": {
+      "put": {
+        "tags": [
+          "Stores"
+        ],
+        "summary": "Mark one of a store's images retired",
+        "description": "**Needs:** admins, or any of the store's own permissions: stage for scenery; stage for props; wardrobe for wardrobe. Keeps the image in the store, with the day it was retired and why. The reason is trimmed, and needed.",
+        "x-permission": {
+          "who": "admins, or any of the store's own permissions",
+          "byStore": {
+            "scenery": [
+              "stage"
+            ],
+            "props": [
+              "stage"
+            ],
+            "wardrobe": [
+              "wardrobe"
+            ]
+          }
+        },
+        "parameters": [
+          {
+            "name": "storeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "scenery",
+                "props",
+                "wardrobe"
+              ]
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "description": "The image to retire.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoreImageRetirement"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Retired."
+          },
+          "400": {
+            "description": "The name isn't one a file can have, the day isn't a date, or the reason is empty or over 300 characters."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "The caller has no permission for this department.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepartmentRefusal"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The department has no store, or the image isn't there."
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Stores"
+        ],
+        "summary": "Restore one of a store's retired images",
+        "description": "**Needs:** admins, or any of the store's own permissions: stage for scenery; stage for props; wardrobe for wardrobe. Forgets the day it was retired and why. An image that isn't retired is left as it is.",
+        "x-permission": {
+          "who": "admins, or any of the store's own permissions",
+          "byStore": {
+            "scenery": [
+              "stage"
+            ],
+            "props": [
+              "stage"
+            ],
+            "wardrobe": [
+              "wardrobe"
+            ]
+          }
+        },
+        "parameters": [
+          {
+            "name": "storeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "scenery",
+                "props",
+                "wardrobe"
+              ]
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "description": "The image to restore.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Restored."
+          },
+          "400": {
+            "description": "The name isn't one a file can have."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "The caller has no permission for this department.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepartmentRefusal"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The department has no store, or the image isn't there."
           }
         }
       }
@@ -4572,6 +4817,25 @@
         ],
         "additionalProperties": false
       },
+      "EditStoreImageRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "name",
+          "description"
+        ],
+        "additionalProperties": false
+      },
       "HealthResponse": {
         "type": "object",
         "properties": {
@@ -4711,6 +4975,14 @@
                 },
                 "url": {
                   "type": "string"
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "retired": {
+                  "$ref": "#/components/schemas/StoreImageRetirement"
                 }
               },
               "required": [
@@ -6090,6 +6362,26 @@
         },
         "required": [
           "counts"
+        ],
+        "additionalProperties": false
+      },
+      "StoreImageRetirement": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "on",
+          "reason"
         ],
         "additionalProperties": false
       },

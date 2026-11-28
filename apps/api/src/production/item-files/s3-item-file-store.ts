@@ -7,6 +7,7 @@ import {
   MAX_ITEM_FILE_BYTES,
 } from "@app/shared";
 import {
+  CopyObjectCommand,
   DeleteObjectCommand,
   DeleteObjectsCommand,
   GetObjectCommand,
@@ -14,6 +15,7 @@ import {
   ListObjectsV2Command,
   NotFound,
   type S3Client,
+  S3ServiceException,
 } from "@aws-sdk/client-s3";
 import { createPresignedPost } from "@aws-sdk/s3-presigned-post";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
@@ -160,6 +162,54 @@ export async function s3Remove(s3: S3Client, bucket: string, prefix: string, nam
   await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key }));
   return "removed";
 }
+
+/** Moves the file of that name under the prefix to a new name, as S3 can only by copying it
+ *  and deleting the old: "taken" if there's a file of the new name, "gone" if the file isn't
+ *  there. If the old can't be deleted, the copy is taken back and the error thrown, so the
+ *  rename fails whole. The names are valid ItemFileNames. */
+export async function s3Rename(
+  s3: S3Client,
+  bucket: string,
+  prefix: string,
+  from: string,
+  to: string,
+) {
+  const [source, target] = [`${prefix}${from}`, `${prefix}${to}`];
+  if (await keyExists(s3, bucket, target)) return "taken";
+  if (!(await keyExists(s3, bucket, source))) return "gone";
+  // The copy's source is a URL path, so each part of its key is encoded.
+  const copySource = [bucket, ...source.split("/")].map(encodeURIComponent).join("/");
+  try {
+    // Only if nothing's at the new key, so an image put there since the look above is never
+    // overwritten. One put there by an upload's form after the copy can still replace it:
+    // the form, signed earlier, doesn't look (ADR 0043).
+    await s3.send(
+      new CopyObjectCommand({
+        Bucket: bucket,
+        Key: target,
+        CopySource: copySource,
+        IfNoneMatch: "*",
+      }),
+    );
+  } catch (error) {
+    if (error instanceof S3ServiceException && error.$metadata.httpStatusCode === 412) {
+      return "taken";
+    }
+    throw error;
+  }
+  try {
+    await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: source }));
+  } catch (error) {
+    // Leaves the image only under its old name, where its description still is.
+    await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: target }));
+    throw error;
+  }
+  return "renamed";
+}
+
+/** Whether there's a file of that name under the prefix. The name is a valid ItemFileName. */
+export const s3Has = (s3: S3Client, bucket: string, prefix: string, name: string) =>
+  keyExists(s3, bucket, `${prefix}${name}`);
 
 async function keyExists(s3: S3Client, bucket: string, Key: string) {
   try {

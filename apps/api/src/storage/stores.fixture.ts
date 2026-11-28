@@ -4,6 +4,7 @@ import { inMemoryCostumeStore } from "#/production/costumes/costume-store.ts";
 import type { ItemFileStore, ItemFileStores } from "#/production/item-files/item-file-store.ts";
 import { inMemoryMicPlotStore } from "#/production/mic-plot/mic-plot-store.ts";
 import { inMemoryPropStore } from "#/production/props/prop-store.ts";
+import { inMemoryStoreDescriptionStore } from "#/production/stores/store-description-store.ts";
 import type { StoreImageStore } from "#/production/stores/store-image-store.ts";
 import { inMemoryProductionListStore } from "#/production-list/production-list-store.ts";
 import { createRoutes } from "#/routes.ts";
@@ -29,6 +30,7 @@ export function inMemoryStores(given: Partial<Stores> = {}): Stores {
     micPlots: inMemoryMicPlotStore(),
     micPlotNotes: inMemoryItemNoteStore(),
     productions: inMemoryProductionListStore(),
+    storeDescriptions: inMemoryStoreDescriptionStore(),
     removeCastMember: uncastThenRemove(cast, roles, costumes),
     ...given,
     cast,
@@ -53,11 +55,13 @@ export const noItemFiles: ItemFileStores = { scenery: noFiles, sfx: noFiles, war
 /** The stores, holding no images. */
 export const noStoreImages: StoreImageStore = {
   list: async () => [],
+  has: async () => false,
   linkTo: async () => undefined,
   uploadTo: async () => {
     throw new Error("not used here");
   },
   remove: async () => "gone",
+  rename: async () => "gone",
 };
 
 /** The routes on the stores given, recording usage in memory and holding no files. */

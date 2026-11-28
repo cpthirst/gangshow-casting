@@ -1,10 +1,11 @@
 import { nextTick, readonly, ref } from "vue";
-import type { FileOutcome } from "@/services/file-open.ts";
+import { type FileOutcome, goneSinceLoaded } from "@/services/file-open.ts";
 import { apiFetch } from "@/services/sign-in.ts";
+import { counted } from "@/utils/filter.ts";
 import { controlOf, useConfirm } from "./useConfirm.ts";
 
-// Where focus goes once the last trash icon has gone: the upload button, or else the page's
-// empty message.
+// Where focus goes once the last icon of its kind has gone: the upload button, or else the
+// page's empty message.
 const AFTER_THE_LAST =
   "[data-test=upload]:not(:disabled), [data-test=no-files], [data-test=no-images]";
 
@@ -31,33 +32,73 @@ export function useFileRemoval() {
     const control = controlOf(event);
     const question = `Remove ${name}? This can't be undone.`;
     if (!(await askToConfirm(question, "Remove file", control))) return undefined;
-    const page = control?.closest("main") ?? document;
-    const at = trashIcons(page).findIndex((icon) => icon === control);
     deleting.value = true;
     const code = await sendDelete(path);
     deleting.value = false;
-    if (code === 204) {
-      drop();
-      await nextTick();
-      focusAfter(page, at);
-      return {};
-    }
-    // Deleted in another browser meanwhile.
-    if (code === 404) return { problem: `${name} isn't there any more.`, gone: true };
+    // Gone either way, if deleted in another browser meanwhile.
+    if (code === 204 || code === 404) await dropThenRefocus(control, TRASH_ICONS, drop);
+    if (code === 204) return {};
+    if (code === 404) return goneSinceLoaded(name);
     return { problem: `Couldn't remove ${name}. Try again.` };
   }
 
-  return { deleting: readonly(deleting), remove };
+  /** Removes several at once, from one question, each with the request a single removal
+   *  sends (stores FR35). `noun` is what they are, in the singular: "image". Those removed, or
+   *  found gone, go with one `drop`, focus moving as a single removal's would from the first's
+   *  trash icon, its `icon`; the rest stay. Undefined if they cancelled, or another removal
+   *  is on its way. */
+  async function removeMany(
+    files: readonly { name: string; path: string; icon: HTMLElement | undefined }[],
+    noun: string,
+    event: MouseEvent,
+    drop: (names: string[]) => void,
+  ): Promise<FileOutcome | undefined> {
+    if (deleting.value) return undefined;
+    const control = controlOf(event);
+    const question = `Remove ${counted(files.length, noun)}? This can't be undone.`;
+    const goAhead = `Remove ${files.length === 1 ? noun : `${noun}s`}`;
+    if (!(await askToConfirm(question, goAhead, control))) return undefined;
+    deleting.value = true;
+    const codes = await Promise.all(files.map((file) => sendDelete(file.path)));
+    deleting.value = false;
+    const gone = files.filter((_, at) => codes[at] === 404);
+    const failed = files.filter((_, at) => codes[at] !== 204 && codes[at] !== 404);
+    const dropped = files.filter((file) => !failed.includes(file));
+    if (dropped.length > 0) {
+      const names = dropped.map((file) => file.name);
+      await dropThenRefocus(dropped[0]?.icon, TRASH_ICONS, () => drop(names));
+    }
+    const problems = [
+      ...gone.map((file) => goneSinceLoaded(file.name).problem),
+      ...(failed.length > 0 ? [`Couldn't remove ${counted(failed.length, noun)}. Try again.`] : []),
+    ];
+    if (problems.length === 0) return {};
+    return { problem: problems.join(" "), ...(gone.length > 0 && { gone: true }) };
+  }
+
+  return { deleting: readonly(deleting), remove, removeMany };
 }
 
-const trashIcons = (page: ParentNode) => [
-  ...page.querySelectorAll<HTMLElement>("[data-test=delete]"),
-];
+const TRASH_ICONS = "[data-test=delete]";
 
-function focusAfter(page: ParentNode, at: number) {
-  const left = trashIcons(page);
-  const next = left[at] ?? left[at - 1] ?? page.querySelector<HTMLElement>(AFTER_THE_LAST);
-  next?.focus();
+/**
+ * Takes a file off the page with `drop`, as once removed or found gone, keeping focus on the
+ * page: `control`, one of the page's `icons` (a selector), passes it to the icon of that kind
+ * now in its place, or the one before if it was the last, or else the upload button or the
+ * page's empty message.
+ */
+export async function dropThenRefocus(
+  control: HTMLElement | undefined,
+  icons: string,
+  drop: () => void,
+) {
+  const page = control?.closest("main") ?? document;
+  const iconsLeft = () => [...page.querySelectorAll<HTMLElement>(icons)];
+  const at = iconsLeft().findIndex((icon) => icon === control);
+  drop();
+  await nextTick();
+  const left = iconsLeft();
+  (left[at] ?? left[at - 1] ?? page.querySelector<HTMLElement>(AFTER_THE_LAST))?.focus();
 }
 
 // The status code, or undefined if the request didn't get an answer.

@@ -66,7 +66,10 @@ export const routeKeys = [
   "GET /api/stores/{storeId}/image-links",
   "GET /api/stores/{storeId}/image-link",
   "POST /api/stores/{storeId}/uploads",
+  "PUT /api/stores/{storeId}/images",
   "DELETE /api/stores/{storeId}/images",
+  "PUT /api/stores/{storeId}/retirements",
+  "DELETE /api/stores/{storeId}/retirements",
   "POST /api/usage",
   "GET /api/usage",
 ] as const;
@@ -320,7 +323,10 @@ export const routeNeeds: RouteNeeds = {
   "PUT /api/productions/{productionId}/items/{itemId}/mic-plot": "mic-plot",
   "PUT /api/productions/{productionId}/items/{itemId}/mic-plot-notes": "mic-plot",
   "POST /api/stores/{storeId}/uploads": "store",
+  "PUT /api/stores/{storeId}/images": "store",
   "DELETE /api/stores/{storeId}/images": "store",
+  "PUT /api/stores/{storeId}/retirements": "store",
+  "DELETE /api/stores/{storeId}/retirements": "store",
   // Usage is about the team, so only admins read it (usage-tracking FR4).
   "GET /api/usage": "admin",
 };

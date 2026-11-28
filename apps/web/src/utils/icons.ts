@@ -24,6 +24,7 @@ import {
   faKey,
   faList,
   faMicrophone,
+  faMoon,
   faPen,
   faPersonWalkingLuggage,
   faShirt,
@@ -45,6 +46,8 @@ export const icons = {
   micPlot: faMicrophone,
   wardrobe: faShirt,
   remove: faTrashCan,
+  // Retire a stores image: it's kept, not gone, unlike the trash icon's delete.
+  retire: faMoon,
   // A file on an item's Scenery, SFX or Wardrobe page: one for each type the team uses most, and a general
   // one for the rest. Every image type shares one, as the free set has no PNG or JPG icon.
   file: faFile,

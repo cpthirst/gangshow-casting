@@ -1,13 +1,23 @@
 import { galleryImageExtensions, storeIds, stores } from "@app/shared";
 import { enableAutoUnmount, flushPromises, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { json, openAppAt } from "@/app.fixture.ts";
+import { openAppAt } from "@/app.fixture.ts";
 import * as confirmDialog from "@/components/common/ConfirmDialog.fixture.ts";
+import { thumbnailOf, thumbnails } from "@/components/production/ImageGrid.fixture.ts";
 import { downloadFrom } from "@/services/file-link.ts";
-import { aFile, chooseFiles, StandInXhr } from "@/services/file-upload.fixture.ts";
+import { aFile, chooseFiles } from "@/services/file-upload.fixture.ts";
 import { openProduction, openProductionYear } from "@/services/production.ts";
 import { signInAs } from "@/services/sign-in.fixture.ts";
 import { useLocalSignIn } from "@/services/sign-in.ts";
+import {
+  asked,
+  linkTo,
+  STORAGE,
+  serveStores,
+  shownName,
+  twoInScenery,
+  viewThrone,
+} from "@/services/stores-api.fixture.ts";
 
 // The grid and viewer have tests of their own: these check a store's page is wired to them,
 // and stands apart from every production.
@@ -24,86 +34,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
   document.body.innerHTML = "";
 });
-
-// Made-up images: the Scenery store has two, the Props and Wardrobe stores none.
-const twoInScenery = () => ({
-  scenery: ["throne.jpg", "castle-backdrop.png"],
-  props: [],
-  wardrobe: [],
-});
-const linkTo = (name: string) => `https://files.example/stores/${name}?signed`;
-
-/** Where the stand-in file storage takes uploads, apart from the API, as the bucket is. */
-const STORAGE = "https://files.example/";
-
-/** A stand-in API holding the stores' images, changed by uploads and removals, and the
- *  productions "2026" and "2027": a failing store's images won't load, and a gone image has
- *  been deleted since the list. */
-function serveStores({
-  failing,
-  gone,
-  held = twoInScenery(),
-}: {
-  failing?: string;
-  gone?: string;
-  held?: Record<string, string[]>;
-} = {}) {
-  vi.stubGlobal("XMLHttpRequest", StandInXhr);
-  const fetch = vi.fn(async (url: string, init?: RequestInit) => {
-    if (url === STORAGE) return stored(held, init?.body);
-    const [, store = "", ask] =
-      /^\/api\/stores\/([\w-]+)\/(image-links|image-link\?.*|images\?.*|uploads)$/.exec(url) ?? [];
-    const names = held[store];
-    if (store === failing) return new Response(null, { status: 500 });
-    if (ask === "uploads" && names) {
-      const { name, replace } = JSON.parse(String(init?.body));
-      if (names.includes(name) && !replace) return new Response(null, { status: 409 });
-      return json({ url: STORAGE, fields: { key: `${store}/${name}` } });
-    }
-    if (ask?.startsWith("images?") && names && init?.method === "DELETE") {
-      const name = new URLSearchParams(ask.slice("images?".length)).get("name") ?? "";
-      if (!names.includes(name)) return new Response(null, { status: 404 });
-      held[store] = names.filter((each) => each !== name);
-      return new Response(null, { status: 204 });
-    }
-    if (ask === "image-links" && names) {
-      return json({ links: names.map((name) => ({ name, url: linkTo(name) })) });
-    }
-    if (ask?.startsWith("image-link?") && names) {
-      const name = new URLSearchParams(ask.slice("image-link?".length)).get("name") ?? "";
-      if (name === gone) return new Response(null, { status: 404 });
-      return json({ url: `${linkTo(name)}&download` });
-    }
-    if (url === "/api/productions") return json({ productions: ["2026", "2027"] });
-    if (url === "/api/usage") return new Response(null, { status: 204 });
-    return new Response(null, { status: 404 });
-  });
-  vi.stubGlobal("fetch", fetch);
-  return fetch;
-}
-
-// Keeps the image a form sends at its key, as the bucket would.
-function stored(held: Record<string, string[]>, form: unknown) {
-  if (!(form instanceof FormData)) return new Response(null, { status: 400 });
-  const [store = "", name = ""] = String(form.get("key")).split("/");
-  held[store] = [...(held[store] ?? []).filter((each) => each !== name), name];
-  return new Response(null, { status: 204 });
-}
-
-const asked = (fetch: ReturnType<typeof serveStores>, match: (url: string) => boolean) =>
-  fetch.mock.calls.map(([url]) => url).filter(match);
-const thumbnails = (wrapper: VueWrapper) =>
-  wrapper.findAll("main [data-test=image] [data-test=name]").map((name) => name.text());
-const shownName = () => document.querySelector(".pswp__name")?.textContent;
-
-async function viewThrone(wrapper: VueWrapper) {
-  const throne = wrapper
-    .findAll("main [data-test=image]")
-    .find((each) => each.text() === "throne.jpg");
-  await throne?.get(".thumb-open").trigger("click");
-  // Its code arrives on the first open.
-  await vi.waitFor(() => expect(shownName()).toBe("throne.jpg"));
-}
 
 describe("The stores", () => {
   it("open the store chosen under Stores, marked as the current page", async () => {
@@ -321,10 +251,7 @@ describe("Adding an image to a store", () => {
     const { wrapper } = await openAppAt("/stores/scenery");
     await chooseFiles(wrapper, aFile("castle-backdrop.png"));
 
-    const added = wrapper
-      .findAll("main [data-test=image]")
-      .find((each) => each.text() === "castle-backdrop.png");
-    await added?.get(".thumb-open").trigger("click");
+    await thumbnailOf(wrapper, "castle-backdrop.png").get(".thumb-open").trigger("click");
 
     await vi.waitFor(() => expect(shownName()).toBe("castle-backdrop.png"));
   });
@@ -425,11 +352,8 @@ describe("Adding an image to a store", () => {
 });
 
 describe("Removing an image from a store", () => {
-  const trashFor = (wrapper: VueWrapper, name: string) => {
-    const found = wrapper.findAll("main [data-test=image]").find((each) => each.text() === name);
-    if (!found) throw new Error(`No thumbnail for ${name}`);
-    return found.get("[data-test=delete]");
-  };
+  const trashFor = (wrapper: VueWrapper, name: string) =>
+    thumbnailOf(wrapper, name).get("[data-test=delete]");
   const removals = (fetch: ReturnType<typeof serveStores>) =>
     fetch.mock.calls.filter(([, init]) => init?.method === "DELETE").map(([url]) => url);
 

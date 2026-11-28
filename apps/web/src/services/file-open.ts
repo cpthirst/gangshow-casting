@@ -9,6 +9,12 @@ export interface FileOutcome {
   gone?: true;
 }
 
+/** A file deleted in another browser since the page loaded, which the page catches up with. */
+export const goneSinceLoaded = (name: string): FileOutcome => ({
+  problem: `${name} isn't there any more.`,
+  gone: true,
+});
+
 /**
  * Opens a file in a new tab, or downloads it, through the short-lived link the API gives at
  * the path (production-scenery FR10, production-image-gallery FR10): an item's file or a
@@ -25,7 +31,7 @@ export async function openOrDownload(
     const link = await loadData(path, ItemFileLink);
     if (!link) {
       tab?.close();
-      return { problem: `${name} isn't there any more.`, gone: true };
+      return goneSinceLoaded(name);
     }
     if (tab) tab.show(link.url);
     else downloadFrom(link.url);

@@ -131,6 +131,8 @@ watch(
           :links-path="itemImageLinksPath(department.key, item.id)"
           :images="images"
           :may-remove="mayChange"
+          :may-edit="false"
+          :may-retire="false"
           :deleting="deleting"
           :problem="fileProblem"
           @choose="choose($event, item.id)"

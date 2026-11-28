@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import type { CostumeFields } from "@app/shared";
+import { type CostumeFields, MAX_NOTE_LENGTH } from "@app/shared";
 import { onMounted, ref } from "vue";
+import CountedTextarea from "@/components/common/CountedTextarea.vue";
 import FormActions from "@/components/common/FormActions.vue";
 import { controlOf } from "@/composables/useConfirm.ts";
 import { useFieldIds } from "@/composables/useFieldIds.ts";
-import { charactersLeft } from "@/utils/characters-left.ts";
 import { COSTUME_RULE, type CostumeCopy, costumeErrors, costumeFields } from "@/utils/costumes.ts";
 
 // One costume row's three fields, edited together in the row, as a prop card holds its form
@@ -31,12 +31,6 @@ const form = ref<CostumeFields>({
 });
 const errors = ref<Partial<Record<keyof CostumeFields, string>>>({});
 const { idFor, errorFor } = useFieldIds(errors);
-const countFor = (field: keyof CostumeFields) => `${idFor(field)}-count`;
-/** A field's description: how many characters are left, near the limit, and its error. */
-const describedBy = (field: keyof CostumeFields) =>
-  [charactersLeft(form.value[field]) && countFor(field), errors.value[field] && errorFor(field)]
-    .filter(Boolean)
-    .join(" ") || undefined;
 
 // By id rather than a template ref: the fields come from one v-for, so the first is found by
 // the id its label points to.
@@ -69,17 +63,15 @@ function copy(chosen: CostumeCopy, event: Event) {
   >
     <div v-for="{ key, label } in costumeFields" :key="key" class="field">
       <label :for="idFor(key)">{{ label }}</label>
-      <textarea
+      <CountedTextarea
         :id="idFor(key)"
         v-model="form[key]"
+        :max="MAX_NOTE_LENGTH"
+        :error-id="errors[key] && errorFor(key)"
         :name="key"
         rows="2"
         :aria-invalid="errors[key] ? true : undefined"
-        :aria-describedby="describedBy(key)"
       />
-      <p v-if="charactersLeft(form[key])" :id="countFor(key)" class="characters-left">
-        {{ charactersLeft(form[key]) }}
-      </p>
       <p v-if="errors[key]" :id="errorFor(key)" class="field-error">{{ errors[key] }}</p>
     </div>
     <p class="form-rule" data-test="costume-rule">{{ COSTUME_RULE }}</p>

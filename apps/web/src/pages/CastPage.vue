@@ -13,6 +13,7 @@ import {
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { computed, onMounted, ref, useId } from "vue";
 import EditButton from "@/components/common/EditButton.vue";
+import FilterBar from "@/components/common/FilterBar.vue";
 import PageTitle from "@/components/common/PageTitle.vue";
 import RefusalNotice from "@/components/common/RefusalNotice.vue";
 import CastMemberForm from "@/components/show/CastMemberForm.vue";
@@ -26,7 +27,6 @@ import {
   deleteWarning,
   filterCast,
   hasFilters,
-  matchesLabel,
   NO_FILTERS,
   sectionLabel,
   sortCast,
@@ -51,13 +51,6 @@ const members = computed(() =>
 const filters = ref<CastFilters>({ ...NO_FILTERS });
 const filtered = computed(() => hasFilters(filters.value));
 const shown = computed(() => filterCast(members.value, filters.value));
-const firstNameInput = ref<HTMLInputElement>();
-// The Clear button disables itself once nothing is filtered, so hand focus to the first
-// filter rather than losing it.
-const clearFilters = () => {
-  filters.value = { ...NO_FILTERS };
-  firstNameInput.value?.focus();
-};
 
 const uid = useId();
 
@@ -310,16 +303,18 @@ onMounted(load);
       @save="saveEdit"
       @cancel="cancelEdit"
     />
-    <form class="filter-bar" role="search" aria-label="Filter the cast" @submit.prevent>
+    <FilterBar
+      label="Filter the cast"
+      clear-label="Clear filters"
+      noun="cast member"
+      :shown="shown.length"
+      :total="members.length"
+      :filtered="filtered"
+      @clear="filters = { ...NO_FILTERS }"
+    >
       <div class="field">
         <label :for="`${uid}-first`">First name</label>
-        <input
-          :id="`${uid}-first`"
-          ref="firstNameInput"
-          v-model="filters.firstName"
-          name="firstName"
-          type="search"
-        />
+        <input :id="`${uid}-first`" v-model="filters.firstName" name="firstName" type="search" />
       </div>
       <div class="field">
         <label :for="`${uid}-last`">Last name</label>
@@ -344,14 +339,7 @@ onMounted(load);
           </option>
         </select>
       </div>
-      <button type="button" data-test="clear-filters" :disabled="!filtered" @click="clearFilters">
-        Clear filters
-      </button>
-    </form>
-    <!-- A live region, so screen readers hear the new count as the filters change. -->
-    <p class="cast-count" data-test="count" role="status">
-      {{ matchesLabel(shown.length, members.length, filtered) }}
-    </p>
+    </FilterBar>
     <p v-if="shown.length === 0">No cast members match these filters.</p>
     <div
       v-else

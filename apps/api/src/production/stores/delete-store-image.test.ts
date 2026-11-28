@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { storeFolderOf } from "@app/shared";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createDeleteStoreImage } from "./delete-store-image.ts";
+import { inMemoryStoreDescriptionStore } from "./store-description-store.ts";
 import { putStoreImages } from "./store-image.fixture.ts";
 import { folderStoreImageStore } from "./store-image-store.ts";
 
@@ -17,7 +18,10 @@ afterEach(async () => {
 });
 
 const remove = (store: string, name: string | undefined) =>
-  createDeleteStoreImage(folderStoreImageStore(folder))({
+  createDeleteStoreImage(
+    folderStoreImageStore(folder),
+    inMemoryStoreDescriptionStore(),
+  )({
     pathParameters: { storeId: store },
     ...(name === undefined ? {} : { queryStringParameters: { name } }),
   });

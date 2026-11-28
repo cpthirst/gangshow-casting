@@ -5,7 +5,7 @@ import { onBeforeRouteLeave, onBeforeRouteUpdate } from "vue-router";
 import { useConfirm } from "@/composables/useConfirm.ts";
 import { loadData } from "@/services/load-data.ts";
 import { sendJson } from "@/services/sign-in.ts";
-import { charactersLeft } from "@/utils/characters-left.ts";
+import CountedTextarea from "./CountedTextarea.vue";
 
 // An item's notes: one free-text field, saved on its own, apart from the running order
 // (casting-item-overview FR8, FR10). The casting notes and the props notes (production-props
@@ -33,14 +33,6 @@ const error = ref("");
 const announcement = ref("");
 
 const unsaved = computed(() => status.value === "ready" && text.value !== saved.value.text);
-const countLeft = computed(() => charactersLeft(text.value));
-/** The field's description: the count and any error, whichever show. */
-const describedBy = computed(() => {
-  const ids: string[] = [];
-  if (countLeft.value) ids.push("notes-count");
-  if (error.value) ids.push("notes-error");
-  return ids.join(" ") || undefined;
-});
 /** What someone who can't change them reads in place of the form. */
 const readOnlyText = computed(() =>
   status.value === "loading" ? "Loading…" : saved.value.text || "No notes yet.",
@@ -123,19 +115,16 @@ onUnmounted(() => window.removeEventListener("beforeunload", warnBeforeUnload));
       {{ readOnlyText }}
     </p>
     <form v-else novalidate @submit.prevent="save">
-      <textarea
+      <CountedTextarea
         v-model="text"
+        :max="MAX_NOTE_LENGTH"
+        :error-id="error ? 'notes-error' : undefined"
         name="notes"
         rows="4"
-        :maxlength="MAX_NOTE_LENGTH"
         aria-labelledby="notes-heading"
-        :aria-describedby="describedBy"
         :aria-invalid="error ? true : undefined"
         :disabled="status === 'loading'"
       />
-      <p v-if="countLeft" id="notes-count" class="characters-left" data-test="notes-count">
-        {{ countLeft }}
-      </p>
       <p
         v-if="error"
         id="notes-error"

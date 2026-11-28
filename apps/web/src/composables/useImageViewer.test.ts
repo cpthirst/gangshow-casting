@@ -1,6 +1,8 @@
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h } from "vue";
+import { retirementLines } from "@/utils/store-retirement.ts";
+import { reduceMotion } from "./useImageViewer.fixture.ts";
 import { useImageViewer } from "./useImageViewer.ts";
 
 // The viewer is PhotoSwipe's own, run as it is: these check what iCUE hands it and asks of it.
@@ -27,19 +29,36 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-/** Whether the device is set to reduce motion, which PhotoSwipe reads. */
-function reduceMotion(reduce: boolean) {
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: reduce && query.includes("prefers-reduced-motion"),
-    media: query,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  }));
-}
+const RETIRED = {
+  on: "2026-11-03",
+  // Markup, which the info shows as text.
+  reason: "Leg <b>snapped</b> at the 2026 get-out",
+};
 
-/** A page of thumbnails, one per name, that opens the viewer on the one chosen. */
-function mountThumbnails(names: string[], sizes: Partial<Record<string, [number, number]>> = {}) {
-  const actions = { open: vi.fn(), download: vi.fn() };
+/** A page of thumbnails, one per name, that opens the viewer on the one chosen: each with any
+ *  description given, retired if named in `retired`, and an edit, a retire and a restore for
+ *  the viewer if the page has them. */
+function mountThumbnails(
+  names: string[],
+  sizes: Partial<Record<string, [number, number]>> = {},
+  {
+    descriptions = {},
+    retired = [],
+    edits = false,
+    retires = false,
+  }: {
+    descriptions?: Record<string, string>;
+    retired?: string[];
+    edits?: boolean;
+    retires?: boolean;
+  } = {},
+) {
+  const actions = {
+    open: vi.fn(),
+    download: vi.fn(),
+    ...(edits && { edit: vi.fn() }),
+    ...(retires && { retire: vi.fn(), restore: vi.fn() }),
+  };
   let viewer: ReturnType<typeof useImageViewer> | undefined;
   const wrapper = mount(
     defineComponent({
@@ -59,7 +78,16 @@ function mountThumbnails(names: string[], sizes: Partial<Record<string, [number,
     const [width, height] = sizes[name] ?? [0, 0];
     const thumbnail = thumbnails[at];
     if (!thumbnail) throw new Error(`No thumbnail for ${name}`);
-    return { name, src: `https://files.example/${name}`, width, height, thumbnail };
+    const description = descriptions[name];
+    return {
+      name,
+      src: `https://files.example/${name}`,
+      width,
+      height,
+      thumbnail,
+      ...(description && { description }),
+      ...(retired.includes(name) && { retired: RETIRED }),
+    };
   });
   return {
     wrapper,
@@ -88,6 +116,7 @@ const shownImage = () =>
 // How long PhotoSwipe's opening, closing and zooming take.
 const transitionTime = () => viewer()?.style.getPropertyValue("--pswp-transition-duration");
 const shownName = () => document.querySelector(".pswp__name")?.textContent;
+const shownDescription = () => document.querySelector(".pswp__description");
 const press = (key: string) =>
   document.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
 // Without animating, PhotoSwipe closes once the moment's events have run.
@@ -97,7 +126,6 @@ const SCENERY = ["backdrop.png", "set-plan.jpg", "wings.webp"];
 
 describe("The image viewer", () => {
   it("loads its code only when an image is first opened", async () => {
-    reduceMotion(true);
     const page = mountThumbnails(SCENERY);
     await flushPromises();
     expect(imported.times).toBe(0);
@@ -109,7 +137,6 @@ describe("The image viewer", () => {
   });
 
   it("is a dialog named for the images, showing the chosen one with its name", async () => {
-    reduceMotion(true);
     await mountThumbnails(SCENERY).view("set-plan.jpg");
 
     expect(viewer()?.getAttribute("role")).toBe("dialog");
@@ -122,7 +149,6 @@ describe("The image viewer", () => {
   });
 
   it("keeps keyboard focus inside it while it's open", async () => {
-    reduceMotion(true);
     await mountThumbnails(SCENERY).view("set-plan.jpg");
 
     document.querySelector<HTMLElement>("[data-name='backdrop.png']")?.focus();
@@ -131,7 +157,6 @@ describe("The image viewer", () => {
   });
 
   it("names each of its buttons", async () => {
-    reduceMotion(true);
     await mountThumbnails(SCENERY).view("set-plan.jpg");
 
     for (const name of ["Close", "Zoom", "Previous", "Next"]) {
@@ -143,7 +168,6 @@ describe("The image viewer", () => {
   });
 
   it("shows the image as large as the screen allows, sized from its thumbnail", async () => {
-    reduceMotion(true);
     await mountThumbnails(SCENERY, { "set-plan.jpg": [2000, 1000] }).view("set-plan.jpg");
 
     const img = shownImage();
@@ -151,7 +175,6 @@ describe("The image viewer", () => {
   });
 
   it("shows an image whose thumbnail hadn't loaded at the screen's size, then its own once it arrives", async () => {
-    reduceMotion(true);
     // Still on its way, which happy-dom's images never are.
     vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(false);
     await mountThumbnails(SCENERY).view("set-plan.jpg");
@@ -166,7 +189,6 @@ describe("The image viewer", () => {
   });
 
   it("moves to the next and previous image by button or arrow key, going round at either end", async () => {
-    reduceMotion(true);
     await mountThumbnails(SCENERY).view("set-plan.jpg");
 
     button("Next").click();
@@ -181,7 +203,6 @@ describe("The image viewer", () => {
   });
 
   it("has no Next or Previous for an item's only image", async () => {
-    reduceMotion(true);
     await mountThumbnails(["backdrop.png"]).view("backdrop.png");
 
     // PhotoSwipe's style hides the arrows of a viewer with one image.
@@ -189,7 +210,6 @@ describe("The image viewer", () => {
   });
 
   it("closes on Escape or Close, with focus on the thumbnail of the image last shown", async () => {
-    reduceMotion(true);
     const page = mountThumbnails(SCENERY);
     for (const close of [() => press("Escape"), () => button("Close").click()]) {
       await page.view("set-plan.jpg");
@@ -222,7 +242,6 @@ describe("The image viewer", () => {
   });
 
   it("has Open and Download buttons named for the image shown, which hand it to the page", async () => {
-    reduceMotion(true);
     const page = mountThumbnails(SCENERY);
     await page.view("set-plan.jpg");
 
@@ -235,7 +254,6 @@ describe("The image viewer", () => {
   });
 
   it("says a problem the page has, until another image is shown", async () => {
-    reduceMotion(true);
     const page = mountThumbnails(SCENERY);
     await page.view("set-plan.jpg");
 
@@ -251,7 +269,6 @@ describe("The image viewer", () => {
   });
 
   it("closes when the page asks", async () => {
-    reduceMotion(true);
     const page = mountThumbnails(SCENERY);
     await page.view("set-plan.jpg");
 
@@ -262,7 +279,6 @@ describe("The image viewer", () => {
   });
 
   it("doesn't open over a page left while its code was loading", async () => {
-    reduceMotion(true);
     const page = mountThumbnails(SCENERY);
 
     const opening = page.view("set-plan.jpg");
@@ -273,7 +289,6 @@ describe("The image viewer", () => {
   });
 
   it("closes when the page that opened it goes", async () => {
-    reduceMotion(true);
     const page = mountThumbnails(SCENERY);
     await page.view("set-plan.jpg");
 
@@ -281,5 +296,104 @@ describe("The image viewer", () => {
     await settle();
 
     expect(viewer()).toBeNull();
+  });
+
+  it("shows the image's description under its name, as text, and none for one without", async () => {
+    const descriptions = {
+      "backdrop.png": "Gold, fits a child's head",
+      "wings.webp": "<b>bold</b>",
+    };
+    await mountThumbnails(SCENERY, {}, { descriptions }).view("backdrop.png");
+
+    expect(shownDescription()?.textContent).toBe("Gold, fits a child's head");
+    button("Next").click();
+    expect(shownDescription()?.textContent).toBe("");
+    button("Next").click();
+    expect(shownDescription()?.textContent).toBe("<b>bold</b>");
+    expect(shownDescription()?.querySelector("b")).toBeNull();
+  });
+
+  it("has an Edit button named for the image shown, which closes the viewer, then hands it to the page", async () => {
+    const page = mountThumbnails(SCENERY, {}, { edits: true });
+    await page.view("set-plan.jpg");
+    button("Next").click();
+    // A tooltip on hover, as the viewer's other buttons have.
+    expect(button("Edit wings.webp").title).toBe("Edit");
+
+    button("Edit wings.webp").click();
+    expect(page.actions.edit).not.toHaveBeenCalled();
+    await settle();
+
+    expect(viewer()).toBeNull();
+    expect(page.actions.edit?.mock.calls).toEqual([["wings.webp"]]);
+  });
+
+  it("has no Edit button when the page has nothing to edit", async () => {
+    await mountThumbnails(SCENERY).view("set-plan.jpg");
+
+    expect(document.querySelector(".pswp__button--edit")).toBeNull();
+  });
+
+  it("has a Retire button named for an image in store, which closes the viewer, then hands it to the page", async () => {
+    const page = mountThumbnails(SCENERY, {}, { retires: true });
+    await page.view("set-plan.jpg");
+    expect(button("Retire set-plan.jpg").title).toBe("Retire");
+    expect(button("Retire set-plan.jpg").querySelector("svg")?.classList).toContain("fa-moon");
+
+    button("Retire set-plan.jpg").click();
+    expect(page.actions.retire).not.toHaveBeenCalled();
+    await settle();
+
+    expect(viewer()).toBeNull();
+    expect(page.actions.retire?.mock.calls).toEqual([["set-plan.jpg"]]);
+  });
+
+  it("has no Retire button for a retired image, or when the page retires none", async () => {
+    await mountThumbnails(SCENERY, {}, { retires: true, retired: ["wings.webp"] }).view(
+      "wings.webp",
+    );
+    expect(button("Retire wings.webp").hidden).toBe(true);
+    button("Next").click();
+    expect(button("Retire backdrop.png").hidden).toBe(false);
+
+    document.body.replaceChildren();
+    await mountThumbnails(SCENERY).view("set-plan.jpg");
+    expect(document.querySelector(".pswp__button--retire")).toBeNull();
+  });
+
+  it("has an Info button beside Download for a retired image only, which says when and why, as text", async () => {
+    await mountThumbnails(SCENERY, {}, { retired: ["wings.webp"] }).view("wings.webp");
+    const info = button("Info on wings.webp");
+    const panel = document.querySelector<HTMLElement>(".pswp__info");
+    expect(info.title).toBe("Info");
+    expect(button("Download wings.webp").nextElementSibling).toBe(info);
+    expect(panel?.hidden).toBe(true);
+
+    info.click();
+
+    expect(info.getAttribute("aria-expanded")).toBe("true");
+    expect(panel?.hidden).toBe(false);
+    expect([...(panel?.querySelectorAll("p") ?? [])].map((line) => line.textContent)).toEqual(
+      retirementLines(RETIRED),
+    );
+    expect(panel?.querySelector("b")).toBeNull();
+    expect(panel?.querySelector("button")).toBeNull();
+    button("Next").click();
+    expect(button("Info on backdrop.png").hidden).toBe(true);
+    expect(panel?.hidden).toBe(true);
+  });
+
+  it("has Restore in a retired image's info, which closes the viewer, then hands it to the page", async () => {
+    const page = mountThumbnails(SCENERY, {}, { retires: true, retired: ["wings.webp"] });
+    await page.view("wings.webp");
+    button("Info on wings.webp").click();
+
+    const restore = document.querySelector<HTMLButtonElement>(".pswp__info .button-row button");
+    expect(restore?.getAttribute("aria-label")).toBe("Restore wings.webp");
+    restore?.click();
+    await settle();
+
+    expect(viewer()).toBeNull();
+    expect(page.actions.restore?.mock.calls).toEqual([["wings.webp"]]);
   });
 });

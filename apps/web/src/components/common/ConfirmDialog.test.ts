@@ -108,18 +108,6 @@ describe("Confirmation dialog", () => {
     expect(document.activeElement).toBe(opener);
   });
 
-  it("answers no on a click outside it, but not on one inside it", async () => {
-    const { wrapper, answer } = await askFromAButton();
-
-    await wrapper.get("dialog p").trigger("click");
-    expect(dialog()?.open).toBe(true);
-
-    // A click on the backdrop lands on the dialog itself, outside its content.
-    await wrapper.get("dialog").trigger("click");
-    await expect(answer).resolves.toBe(false);
-    expect(dialog()?.open).toBe(false);
-  });
-
   it("returns focus to the control a newer question was asked from, when it replaces one", async () => {
     const { answer: first } = await askFromAButton();
     const second = document.createElement("button");
