@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openAppAt } from "@/app.fixture.ts";
 import { fieldLabelled, saveDialog, typeInto } from "@/components/production/FormDialog.fixture.ts";
 import { thumbnailOf, thumbnails } from "@/components/production/ImageGrid.fixture.ts";
-import { reduceMotion } from "@/composables/useImageViewer.fixture.ts";
 import { aFile, chooseFiles } from "@/services/file-upload.fixture.ts";
 import { openProduction } from "@/services/production.ts";
 import { signInAs } from "@/services/sign-in.fixture.ts";
@@ -104,7 +103,6 @@ describe("Searching a store", () => {
   });
 
   it("swipes the viewer through the matches only", async () => {
-    reduceMotion();
     const wrapper = await openWardrobe();
     await searchFor(wrapper, "GOLD");
     await view(wrapper, "crown.jpg");

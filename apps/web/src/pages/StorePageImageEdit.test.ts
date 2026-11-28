@@ -9,7 +9,6 @@ import {
   typeInto,
 } from "@/components/production/FormDialog.fixture.ts";
 import { thumbnailOf, thumbnails } from "@/components/production/ImageGrid.fixture.ts";
-import { reduceMotion } from "@/composables/useImageViewer.fixture.ts";
 import { downloadFrom } from "@/services/file-link.ts";
 import { openProduction } from "@/services/production.ts";
 import { signInAs } from "@/services/sign-in.fixture.ts";
@@ -96,7 +95,6 @@ describe("Describing an image in a store", () => {
   });
 
   it("opens the dialog from the viewer's pencil, for the image it shows", async () => {
-    reduceMotion();
     const { wrapper } = await openWardrobe();
     await view(wrapper, "crown.jpg");
 

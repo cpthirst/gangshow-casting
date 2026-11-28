@@ -10,7 +10,6 @@ import {
   typeInto,
 } from "@/components/production/FormDialog.fixture.ts";
 import { thumbnailOf, thumbnails } from "@/components/production/ImageGrid.fixture.ts";
-import { reduceMotion } from "@/composables/useImageViewer.fixture.ts";
 import { downloadFrom } from "@/services/file-link.ts";
 import { openProduction } from "@/services/production.ts";
 import { signInAs } from "@/services/sign-in.fixture.ts";
@@ -110,7 +109,6 @@ describe("Retiring an image in a store", () => {
   });
 
   it("opens the dialog from the viewer's Retire, for the image it shows", async () => {
-    reduceMotion();
     const { wrapper } = await openProps();
     await view(wrapper, "throne.jpg");
 
@@ -232,7 +230,6 @@ describe("Retiring an image in a store", () => {
 
 describe("Restoring a retired image", () => {
   async function restoreFromViewer(wrapper: VueWrapper) {
-    reduceMotion();
     await view(wrapper, "throne.jpg");
     openInfo("throne.jpg");
     document.querySelector<HTMLButtonElement>(".pswp__info button")?.click();

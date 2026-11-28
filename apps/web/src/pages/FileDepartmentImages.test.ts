@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openAppAt } from "@/app.fixture.ts";
 import * as confirmDialog from "@/components/common/ConfirmDialog.fixture.ts";
 import { thumbnailOf, thumbnails } from "@/components/production/ImageGrid.fixture.ts";
-import { reduceMotion } from "@/composables/useImageViewer.fixture.ts";
 import { downloadFrom, openFileTab } from "@/services/file-link.ts";
 import { aFile, chooseFiles } from "@/services/file-upload.fixture.ts";
 import {
@@ -176,8 +175,6 @@ describe("Opening and downloading from the image viewer, on any file page", () =
     vi.mocked(openFileTab).mockReset().mockReturnValue(tab);
     vi.mocked(downloadFrom).mockReset();
     tab.show.mockReset();
-    // Without animating, so the viewer closes at once.
-    reduceMotion();
   });
 
   async function viewSetPlan(held = openingNumberImages()) {

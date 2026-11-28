@@ -126,7 +126,6 @@ const SCENERY = ["backdrop.png", "set-plan.jpg", "wings.webp"];
 
 describe("The image viewer", () => {
   it("loads its code only when an image is first opened", async () => {
-    reduceMotion(true);
     const page = mountThumbnails(SCENERY);
     await flushPromises();
     expect(imported.times).toBe(0);
@@ -138,7 +137,6 @@ describe("The image viewer", () => {
   });
 
   it("is a dialog named for the images, showing the chosen one with its name", async () => {
-    reduceMotion(true);
     await mountThumbnails(SCENERY).view("set-plan.jpg");
 
     expect(viewer()?.getAttribute("role")).toBe("dialog");
@@ -151,7 +149,6 @@ describe("The image viewer", () => {
   });
 
   it("keeps keyboard focus inside it while it's open", async () => {
-    reduceMotion(true);
     await mountThumbnails(SCENERY).view("set-plan.jpg");
 
     document.querySelector<HTMLElement>("[data-name='backdrop.png']")?.focus();
@@ -160,7 +157,6 @@ describe("The image viewer", () => {
   });
 
   it("names each of its buttons", async () => {
-    reduceMotion(true);
     await mountThumbnails(SCENERY).view("set-plan.jpg");
 
     for (const name of ["Close", "Zoom", "Previous", "Next"]) {
@@ -172,7 +168,6 @@ describe("The image viewer", () => {
   });
 
   it("shows the image as large as the screen allows, sized from its thumbnail", async () => {
-    reduceMotion(true);
     await mountThumbnails(SCENERY, { "set-plan.jpg": [2000, 1000] }).view("set-plan.jpg");
 
     const img = shownImage();
@@ -180,7 +175,6 @@ describe("The image viewer", () => {
   });
 
   it("shows an image whose thumbnail hadn't loaded at the screen's size, then its own once it arrives", async () => {
-    reduceMotion(true);
     // Still on its way, which happy-dom's images never are.
     vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(false);
     await mountThumbnails(SCENERY).view("set-plan.jpg");
@@ -195,7 +189,6 @@ describe("The image viewer", () => {
   });
 
   it("moves to the next and previous image by button or arrow key, going round at either end", async () => {
-    reduceMotion(true);
     await mountThumbnails(SCENERY).view("set-plan.jpg");
 
     button("Next").click();
@@ -210,7 +203,6 @@ describe("The image viewer", () => {
   });
 
   it("has no Next or Previous for an item's only image", async () => {
-    reduceMotion(true);
     await mountThumbnails(["backdrop.png"]).view("backdrop.png");
 
     // PhotoSwipe's style hides the arrows of a viewer with one image.
@@ -218,7 +210,6 @@ describe("The image viewer", () => {
   });
 
   it("closes on Escape or Close, with focus on the thumbnail of the image last shown", async () => {
-    reduceMotion(true);
     const page = mountThumbnails(SCENERY);
     for (const close of [() => press("Escape"), () => button("Close").click()]) {
       await page.view("set-plan.jpg");
@@ -251,7 +242,6 @@ describe("The image viewer", () => {
   });
 
   it("has Open and Download buttons named for the image shown, which hand it to the page", async () => {
-    reduceMotion(true);
     const page = mountThumbnails(SCENERY);
     await page.view("set-plan.jpg");
 
@@ -264,7 +254,6 @@ describe("The image viewer", () => {
   });
 
   it("says a problem the page has, until another image is shown", async () => {
-    reduceMotion(true);
     const page = mountThumbnails(SCENERY);
     await page.view("set-plan.jpg");
 
@@ -280,7 +269,6 @@ describe("The image viewer", () => {
   });
 
   it("closes when the page asks", async () => {
-    reduceMotion(true);
     const page = mountThumbnails(SCENERY);
     await page.view("set-plan.jpg");
 
@@ -291,7 +279,6 @@ describe("The image viewer", () => {
   });
 
   it("doesn't open over a page left while its code was loading", async () => {
-    reduceMotion(true);
     const page = mountThumbnails(SCENERY);
 
     const opening = page.view("set-plan.jpg");
@@ -302,7 +289,6 @@ describe("The image viewer", () => {
   });
 
   it("closes when the page that opened it goes", async () => {
-    reduceMotion(true);
     const page = mountThumbnails(SCENERY);
     await page.view("set-plan.jpg");
 
@@ -313,7 +299,6 @@ describe("The image viewer", () => {
   });
 
   it("shows the image's description under its name, as text, and none for one without", async () => {
-    reduceMotion(true);
     const descriptions = {
       "backdrop.png": "Gold, fits a child's head",
       "wings.webp": "<b>bold</b>",
@@ -329,7 +314,6 @@ describe("The image viewer", () => {
   });
 
   it("has an Edit button named for the image shown, which closes the viewer, then hands it to the page", async () => {
-    reduceMotion(true);
     const page = mountThumbnails(SCENERY, {}, { edits: true });
     await page.view("set-plan.jpg");
     button("Next").click();
@@ -345,14 +329,12 @@ describe("The image viewer", () => {
   });
 
   it("has no Edit button when the page has nothing to edit", async () => {
-    reduceMotion(true);
     await mountThumbnails(SCENERY).view("set-plan.jpg");
 
     expect(document.querySelector(".pswp__button--edit")).toBeNull();
   });
 
   it("has a Retire button named for an image in store, which closes the viewer, then hands it to the page", async () => {
-    reduceMotion(true);
     const page = mountThumbnails(SCENERY, {}, { retires: true });
     await page.view("set-plan.jpg");
     expect(button("Retire set-plan.jpg").title).toBe("Retire");
@@ -367,7 +349,6 @@ describe("The image viewer", () => {
   });
 
   it("has no Retire button for a retired image, or when the page retires none", async () => {
-    reduceMotion(true);
     await mountThumbnails(SCENERY, {}, { retires: true, retired: ["wings.webp"] }).view(
       "wings.webp",
     );
@@ -381,7 +362,6 @@ describe("The image viewer", () => {
   });
 
   it("has an Info button beside Download for a retired image only, which says when and why, as text", async () => {
-    reduceMotion(true);
     await mountThumbnails(SCENERY, {}, { retired: ["wings.webp"] }).view("wings.webp");
     const info = button("Info on wings.webp");
     const panel = document.querySelector<HTMLElement>(".pswp__info");
@@ -404,7 +384,6 @@ describe("The image viewer", () => {
   });
 
   it("has Restore in a retired image's info, which closes the viewer, then hands it to the page", async () => {
-    reduceMotion(true);
     const page = mountThumbnails(SCENERY, {}, { retires: true, retired: ["wings.webp"] });
     await page.view("wings.webp");
     button("Info on wings.webp").click();
