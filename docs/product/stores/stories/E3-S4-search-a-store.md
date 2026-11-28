@@ -2,7 +2,7 @@
 id: stores.E3.S4
 title: Search a store by name or description
 epic: E3
-status: ready
+status: done
 ---
 
 ## Story

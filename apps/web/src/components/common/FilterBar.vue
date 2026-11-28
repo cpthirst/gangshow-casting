@@ -1,0 +1,41 @@
+<script setup lang="ts">
+import { useTemplateRef } from "vue";
+import { matchesLabel } from "@/utils/filter.ts";
+
+// A list's filters, laid out by the page in the slot, with a Clear button and a live count of
+// what they match.
+
+defineProps<{
+  /** What the filters search, for screen readers. */
+  label: string;
+  clearLabel: string;
+  /** What's counted, in the singular: "image". */
+  noun: string;
+  shown: number;
+  total: number;
+  filtered: boolean;
+}>();
+const emit = defineEmits<{ clear: [] }>();
+
+const form = useTemplateRef("form");
+
+// Clear disables itself once nothing is filtered, so focus goes to the first filter rather
+// than being lost.
+function clear() {
+  emit("clear");
+  form.value?.querySelector<HTMLElement>("input, select")?.focus();
+}
+</script>
+
+<template>
+  <form ref="form" class="filter-bar" role="search" :aria-label="label" @submit.prevent>
+    <slot />
+    <button type="button" data-test="clear-filters" :disabled="!filtered" @click="clear">
+      {{ clearLabel }}
+    </button>
+  </form>
+  <!-- A live region, so screen readers hear the new count as the filters change. -->
+  <p class="match-count" data-test="count" role="status">
+    {{ matchesLabel(shown, total, filtered, noun) }}
+  </p>
+</template>

@@ -884,8 +884,8 @@ main a {
   color: var(--white);
 }
 
-/* Cast list: a simple four-column table, in the running order's style. */
-.cast-count {
+/* A filter bar's count of its matches (FilterBar.vue). */
+.match-count {
   margin: 0 0 1rem;
   font-weight: 700;
 }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { departments, ItemImageLinks, type StoreId, stores, storeTitle } from "@app/shared";
-import { computed, nextTick, ref, shallowRef, watch } from "vue";
+import { computed, nextTick, ref, shallowRef, useId, useTemplateRef, watch } from "vue";
+import FilterBar from "@/components/common/FilterBar.vue";
 import FileUpload from "@/components/production/FileUpload.vue";
 import ImageGrid from "@/components/production/ImageGrid.vue";
 import StoreImageDialog from "@/components/production/StoreImageDialog.vue";
@@ -19,6 +20,7 @@ import {
 } from "@/services/production.ts";
 import { apiFetch, canChangeStore, sendJson } from "@/services/sign-in.ts";
 import { opensInBrowser, sortFiles } from "@/utils/file-display.ts";
+import { textMatches } from "@/utils/filter.ts";
 import { storeImageEditFrom } from "@/utils/store-image-edit.ts";
 import { retirementFrom } from "@/utils/store-retirement.ts";
 
@@ -28,7 +30,9 @@ import { retirementFrom } from "@/utils/store-retirement.ts";
 // shared upload area, which takes only images here, remove them with the trash icon an item's
 // thumbnails have, rename and describe them from a pencil on each thumbnail and in the viewer,
 // and retire them from a Retire button beside it, restoring them from the viewer's info
-// (FR4, FR12, FR15, FR16, FR19, FR29 to FR32).
+// (FR4, FR12, FR15, FR16, FR19, FR29 to FR32). A search above the grid narrows it, and the
+// viewer, to the images whose name or description holds what's typed, retired ones included,
+// in the browser (FR33).
 
 const props = defineProps<{ store: StoreId }>();
 
@@ -51,6 +55,16 @@ const saving = ref(false);
 const fieldErrors = ref<Partial<Record<Field, string>>>({});
 const editError = ref("");
 const askToConfirm = useConfirm();
+const uid = useId();
+
+const searched = ref("");
+const searchField = useTemplateRef("searchField");
+const searching = computed(() => searched.value.trim() !== "");
+const found = computed(() =>
+  state.value.status === "loaded"
+    ? state.value.links.filter((link) => textMatches(searched.value, link.name, link.description))
+    : [],
+);
 
 let loads = 0;
 
@@ -73,6 +87,7 @@ watch(
     state.value = { status: "loading" };
     problem.value = undefined;
     editing.value = undefined;
+    searched.value = "";
     void load();
   },
   { immediate: true },
@@ -120,7 +135,18 @@ async function stopEditing() {
   return from;
 }
 
-const finishEditing = async () => (await stopEditing())?.focus();
+// An edit can take the image out of the search, its button with it: focus goes to the search,
+// kept as typed.
+async function finishEditing() {
+  const from = await stopEditing();
+  (from?.isConnected ? from : searchField.value)?.focus();
+}
+
+// A new image shows even if the search wouldn't find it.
+async function uploaded() {
+  searched.value = "";
+  await load();
+}
 
 // The link with its description replaced; "" leaves it none.
 function describedAs(link: Links[number], description: string) {
@@ -192,7 +218,7 @@ async function save(typedName: string, typedDescription: string) {
       await stopEditing();
       await load();
       await nextTick();
-      controlOf(request.name, ".thumb-edit")?.focus();
+      (controlOf(request.name, ".thumb-edit") ?? searchField.value)?.focus();
     },
   );
 }
@@ -262,29 +288,52 @@ function controlOf(name: string, selector: string) {
       :names="state.links.map((link) => link.name)"
       :rule="stores[store].uploadRule"
       images-only
-      @changed="load"
+      @changed="uploaded"
       @problem="problem = $event"
     />
     <p v-if="problem" class="notice" role="alert" data-test="file-problem">{{ problem }}</p>
-    <ImageGrid
-      v-if="state.links.length > 0"
-      :key="store"
-      :department="store"
-      :links-path="storeImageLinksPath(store)"
-      :images="state.links"
-      :given-links="state.links"
-      :may-remove="canChangeStore(store)"
-      :may-edit="canChangeStore(store)"
-      :may-retire="canChangeStore(store)"
-      :deleting="deleting"
-      :problem="problem"
-      @choose="choose($event)"
-      @download="choose($event, true)"
-      @remove="remove"
-      @edit="(image, from) => startEditing('edit', image, from)"
-      @retire="(image, from) => startEditing('retire', image, from)"
-      @restore="restore"
-    />
+    <template v-if="state.links.length > 0">
+      <FilterBar
+        label="Search the store"
+        clear-label="Clear"
+        noun="image"
+        :shown="found.length"
+        :total="state.links.length"
+        :filtered="searching"
+        @clear="searched = ''"
+      >
+        <div class="field">
+          <label :for="`${uid}-search`">Name or description</label>
+          <input
+            :id="`${uid}-search`"
+            ref="searchField"
+            v-model="searched"
+            name="search"
+            type="search"
+          />
+        </div>
+      </FilterBar>
+      <p v-if="found.length === 0" data-test="no-matches">No images match this search.</p>
+      <ImageGrid
+        v-else
+        :key="store"
+        :department="store"
+        :links-path="storeImageLinksPath(store)"
+        :images="found"
+        :given-links="state.links"
+        :may-remove="canChangeStore(store)"
+        :may-edit="canChangeStore(store)"
+        :may-retire="canChangeStore(store)"
+        :deleting="deleting"
+        :problem="problem"
+        @choose="choose($event)"
+        @download="choose($event, true)"
+        @remove="remove"
+        @edit="(image, from) => startEditing('edit', image, from)"
+        @retire="(image, from) => startEditing('retire', image, from)"
+        @restore="restore"
+      />
+    </template>
     <p v-else data-test="no-images" tabindex="-1">The {{ departments[store].name }} store has no images yet.</p>
     <StoreImageDialog
       v-if="editing?.dialog === 'edit'"

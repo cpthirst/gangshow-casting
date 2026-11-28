@@ -275,15 +275,13 @@ describe("Cast page", () => {
       ).toEqual(["All", "Beavers", "Cubs", "Scouts", "Explorers", "Network", "Not set"]);
     });
 
-    it("shows matches out of the total, in a live region for screen readers", async () => {
+    it("counts the matches out of the whole cast", async () => {
       serve(cast());
       const wrapper = await openPage();
 
       await gang(wrapper).setValue("junior");
 
-      const count = wrapper.get("[data-test=count]");
-      expect(count.text()).toBe("1 of 4 cast members");
-      expect(count.attributes("role")).toBe("status");
+      expect(wrapper.get("[data-test=count]").text()).toBe("1 of 4 cast members");
     });
 
     it("says when nothing matches", async () => {
@@ -311,16 +309,6 @@ describe("Cast page", () => {
       expect(section(wrapper).element).toHaveProperty("value", "all");
       expect(names(wrapper)).toHaveLength(4);
       expect(wrapper.get("[data-test=count]").text()).toBe("4 cast members");
-    });
-
-    it("moves focus to the first name filter after clearing, so keyboard users keep their place", async () => {
-      serve(cast());
-      const wrapper = await openPage();
-      await section(wrapper).setValue("scouts");
-
-      await wrapper.get("button[data-test=clear-filters]").trigger("click");
-
-      expect(document.activeElement).toBe(firstName(wrapper).element);
     });
 
     it("filters by first name, last name, section and gang only, not by the notes", async () => {

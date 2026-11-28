@@ -7,6 +7,7 @@ import {
   type Section,
   sectionLabels,
 } from "@app/shared";
+import { textMatches } from "./filter.ts";
 
 export const sectionLabel = (section: Section | null): GridSection =>
   section === null ? "Not set" : sectionLabels[section];
@@ -19,12 +20,6 @@ export const sortCast = (members: CastMember[]) =>
   [...members].sort(
     (a, b) => byName.compare(a.lastName, b.lastName) || byName.compare(a.firstName, b.firstName),
   );
-
-export const countLabel = (count: number) => `${count} cast member${count === 1 ? "" : "s"}`;
-
-/** "56 cast members", or "12 of 56 cast members" while filtered. */
-export const matchesLabel = (shown: number, total: number, filtered: boolean) =>
-  filtered ? `${shown} of ${countLabel(total)}` : countLabel(total);
 
 /** What the filters can be set to. "all" and "not-set" are choices, not sections or gangs. */
 export interface CastFilters {
@@ -42,25 +37,15 @@ export const hasFilters = (filters: CastFilters) =>
   filters.section !== "all" ||
   filters.gang !== "all";
 
-// Case- and accent-free text, so "zoe" finds "Zoë" (standard Unicode normalisation).
-const plain = (text: string) =>
-  text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLocaleLowerCase("en-GB")
-    .trim();
-
 const sectionMatches = (choice: CastFilters["section"], section: Section | null) =>
   choice === "all" || (choice === "not-set" ? section === null : section === choice);
 
 /** The members matching every filter that's set; names match any part, ignoring case and accents. */
 export function filterCast(members: CastMember[], filters: CastFilters) {
-  const first = plain(filters.firstName);
-  const last = plain(filters.lastName);
   return members.filter(
     (m) =>
-      plain(m.firstName).includes(first) &&
-      plain(m.lastName).includes(last) &&
+      textMatches(filters.firstName, m.firstName) &&
+      textMatches(filters.lastName, m.lastName) &&
       sectionMatches(filters.section, m.section) &&
       (filters.gang === "all" || gangOf(m.section) === filters.gang),
   );
@@ -129,10 +114,7 @@ export function detailsFrom(form: CastForm): CastFormResult {
  *  surname order: the cast member search when casting a role. One box searches either
  *  name, so it can't reuse filterCast, whose separate name filters must both match. */
 export function searchCast(members: CastMember[], text: string) {
-  const query = plain(text);
-  return sortCast(
-    members.filter((m) => plain(m.firstName).includes(query) || plain(m.lastName).includes(query)),
-  );
+  return sortCast(members.filter((m) => textMatches(text, m.firstName, m.lastName)));
 }
 
 /** The delete confirmation. Deleting also takes them out of every role, so say how many;

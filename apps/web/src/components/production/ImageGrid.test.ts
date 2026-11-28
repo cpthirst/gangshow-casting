@@ -1,5 +1,5 @@
 import { FILE_LINK_SECONDS, type ItemFile } from "@app/shared";
-import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { json } from "@/app.fixture.ts";
 import type { ViewerActions, ViewerImage } from "@/composables/useImageViewer.ts";
