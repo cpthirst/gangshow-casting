@@ -50,6 +50,7 @@ import {
   SetAccess,
   SetEnabled,
   StoreImageCounts,
+  StoreImageRetirement,
   UpdateCastMemberRequest,
   UpdateRoleRequest,
   UsageQuery,
@@ -579,12 +580,39 @@ export const routeDocs: Record<RouteKey, RouteDoc> = {
   },
   "DELETE /api/stores/{storeId}/images": {
     tag: "Stores",
-    summary: "Delete one of a store's images for good, and its description",
+    summary: "Delete one of a store's images for good, with its description and retirement",
     query: fileName("The image to delete."),
     success: noContent("Deleted."),
     refusals: {
       "400": plain("The name isn't one a file can have."),
       "404": plain("The department has no store, or the image is already gone."),
+    },
+  },
+  "PUT /api/stores/{storeId}/retirements": {
+    tag: "Stores",
+    summary: "Mark one of a store's images retired",
+    description:
+      "Keeps the image in the store, with the day it was retired and why. The reason is trimmed, and needed.",
+    query: fileName("The image to retire."),
+    request: StoreImageRetirement,
+    success: noContent("Retired."),
+    refusals: {
+      "400": plain(
+        "The name isn't one a file can have, the day isn't a date, or the reason is empty or over 300 characters.",
+      ),
+      "404": plain("The department has no store, or the image isn't there."),
+    },
+  },
+  "DELETE /api/stores/{storeId}/retirements": {
+    tag: "Stores",
+    summary: "Restore one of a store's retired images",
+    description:
+      "Forgets the day it was retired and why. An image that isn't retired is left as it is.",
+    query: fileName("The image to restore."),
+    success: noContent("Restored."),
+    refusals: {
+      "400": plain("The name isn't one a file can have."),
+      "404": plain("The department has no store, or the image isn't there."),
     },
   },
   "POST /api/usage": {

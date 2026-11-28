@@ -1,6 +1,7 @@
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h } from "vue";
+import { retirementLines } from "@/utils/store-retirement.ts";
 import { reduceMotion } from "./useImageViewer.fixture.ts";
 import { useImageViewer } from "./useImageViewer.ts";
 
@@ -28,17 +29,36 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+const RETIRED = {
+  on: "2026-11-03",
+  // Markup, which the info shows as text.
+  reason: "Leg <b>snapped</b> at the 2026 get-out",
+};
+
 /** A page of thumbnails, one per name, that opens the viewer on the one chosen: each with any
- *  description given, and an edit for the viewer if the page has one. */
+ *  description given, retired if named in `retired`, and an edit, a retire and a restore for
+ *  the viewer if the page has them. */
 function mountThumbnails(
   names: string[],
   sizes: Partial<Record<string, [number, number]>> = {},
   {
     descriptions = {},
+    retired = [],
     edits = false,
-  }: { descriptions?: Record<string, string>; edits?: boolean } = {},
+    retires = false,
+  }: {
+    descriptions?: Record<string, string>;
+    retired?: string[];
+    edits?: boolean;
+    retires?: boolean;
+  } = {},
 ) {
-  const actions = { open: vi.fn(), download: vi.fn(), ...(edits && { edit: vi.fn() }) };
+  const actions = {
+    open: vi.fn(),
+    download: vi.fn(),
+    ...(edits && { edit: vi.fn() }),
+    ...(retires && { retire: vi.fn(), restore: vi.fn() }),
+  };
   let viewer: ReturnType<typeof useImageViewer> | undefined;
   const wrapper = mount(
     defineComponent({
@@ -66,6 +86,7 @@ function mountThumbnails(
       height,
       thumbnail,
       ...(description && { description }),
+      ...(retired.includes(name) && { retired: RETIRED }),
     };
   });
   return {
@@ -328,5 +349,72 @@ describe("The image viewer", () => {
     await mountThumbnails(SCENERY).view("set-plan.jpg");
 
     expect(document.querySelector(".pswp__button--edit")).toBeNull();
+  });
+
+  it("has a Retire button named for an image in store, which closes the viewer, then hands it to the page", async () => {
+    reduceMotion(true);
+    const page = mountThumbnails(SCENERY, {}, { retires: true });
+    await page.view("set-plan.jpg");
+    expect(button("Retire set-plan.jpg").title).toBe("Retire");
+    expect(button("Retire set-plan.jpg").querySelector("svg")?.classList).toContain("fa-moon");
+
+    button("Retire set-plan.jpg").click();
+    expect(page.actions.retire).not.toHaveBeenCalled();
+    await settle();
+
+    expect(viewer()).toBeNull();
+    expect(page.actions.retire?.mock.calls).toEqual([["set-plan.jpg"]]);
+  });
+
+  it("has no Retire button for a retired image, or when the page retires none", async () => {
+    reduceMotion(true);
+    await mountThumbnails(SCENERY, {}, { retires: true, retired: ["wings.webp"] }).view(
+      "wings.webp",
+    );
+    expect(button("Retire wings.webp").hidden).toBe(true);
+    button("Next").click();
+    expect(button("Retire backdrop.png").hidden).toBe(false);
+
+    document.body.replaceChildren();
+    await mountThumbnails(SCENERY).view("set-plan.jpg");
+    expect(document.querySelector(".pswp__button--retire")).toBeNull();
+  });
+
+  it("has an Info button beside Download for a retired image only, which says when and why, as text", async () => {
+    reduceMotion(true);
+    await mountThumbnails(SCENERY, {}, { retired: ["wings.webp"] }).view("wings.webp");
+    const info = button("Info on wings.webp");
+    const panel = document.querySelector<HTMLElement>(".pswp__info");
+    expect(info.title).toBe("Info");
+    expect(button("Download wings.webp").nextElementSibling).toBe(info);
+    expect(panel?.hidden).toBe(true);
+
+    info.click();
+
+    expect(info.getAttribute("aria-expanded")).toBe("true");
+    expect(panel?.hidden).toBe(false);
+    expect([...(panel?.querySelectorAll("p") ?? [])].map((line) => line.textContent)).toEqual(
+      retirementLines(RETIRED),
+    );
+    expect(panel?.querySelector("b")).toBeNull();
+    expect(panel?.querySelector("button")).toBeNull();
+    button("Next").click();
+    expect(button("Info on backdrop.png").hidden).toBe(true);
+    expect(panel?.hidden).toBe(true);
+  });
+
+  it("has Restore in a retired image's info, which closes the viewer, then hands it to the page", async () => {
+    reduceMotion(true);
+    const page = mountThumbnails(SCENERY, {}, { retires: true, retired: ["wings.webp"] });
+    await page.view("wings.webp");
+    button("Info on wings.webp").click();
+
+    const restore = document.querySelector<HTMLButtonElement>(".pswp__info .button-row button");
+    expect(restore?.getAttribute("aria-label")).toBe("Restore wings.webp");
+    restore?.click();
+    await settle();
+
+    expect(viewer()).toBeNull();
+    expect(page.actions.restore?.mock.calls).toEqual([["wings.webp"]]);
   });
 });

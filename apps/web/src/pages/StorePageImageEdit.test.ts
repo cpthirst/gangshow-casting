@@ -1,12 +1,20 @@
 import { enableAutoUnmount, flushPromises, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openAppAt } from "@/app.fixture.ts";
+import {
+  dialogLabel,
+  fieldLabelled,
+  openDialog,
+  saveDialog,
+  typeInto,
+} from "@/components/production/FormDialog.fixture.ts";
+import { thumbnailOf, thumbnails } from "@/components/production/ImageGrid.fixture.ts";
 import { reduceMotion } from "@/composables/useImageViewer.fixture.ts";
 import { downloadFrom } from "@/services/file-link.ts";
 import { openProduction } from "@/services/production.ts";
 import { signInAs } from "@/services/sign-in.fixture.ts";
 import { useLocalSignIn } from "@/services/sign-in.ts";
-import { linkTo, serveStores, thumbnails, view } from "@/services/stores-api.fixture.ts";
+import { linkTo, serveStores, view } from "@/services/stores-api.fixture.ts";
 
 // A store's pencil opens a dialog of the image's name and description: these check the page
 // saves both together, and refuses what it must.
@@ -25,24 +33,10 @@ afterEach(() => {
 });
 
 // The pencil's dialog, shared by describing and renaming.
-const pencilFor = (wrapper: VueWrapper, name: string) => {
-  const found = wrapper.findAll("main [data-test=image]").find((each) => each.text() === name);
-  if (!found) throw new Error(`No thumbnail for ${name}`);
-  return found.get<HTMLButtonElement>("[data-test=edit]");
-};
-const openDialog = () => document.querySelector<HTMLDialogElement>("dialog[open]");
-const dialogLabel = () =>
-  document.getElementById(openDialog()?.getAttribute("aria-labelledby") ?? "")?.textContent;
-const field = () => {
-  const found = openDialog()?.querySelector("textarea");
-  if (!found) throw new Error("No Description field");
-  return found;
-};
-const nameField = () => {
-  const found = openDialog()?.querySelector("input");
-  if (!found) throw new Error("No Name field");
-  return found;
-};
+const pencilFor = (wrapper: VueWrapper, name: string) =>
+  thumbnailOf(wrapper, name).get<HTMLButtonElement>("[data-test=edit]");
+const field = () => fieldLabelled("Description");
+const nameField = () => fieldLabelled("Name");
 const shownDescription = () => document.querySelector(".pswp__description")?.textContent;
 const saves = (fetch: ReturnType<typeof serveStores>) =>
   fetch.mock.calls.filter(([, init]) => init?.method === "PUT");
@@ -52,16 +46,9 @@ async function edit(wrapper: VueWrapper, name: string) {
   await flushPromises();
 }
 
-async function type(text: string, into: HTMLInputElement | HTMLTextAreaElement = field()) {
-  into.value = text;
-  into.dispatchEvent(new Event("input"));
-  await flushPromises();
-}
-
-async function save() {
-  openDialog()?.querySelector<HTMLButtonElement>("button[type=submit]")?.click();
-  await flushPromises();
-}
+const type = (text: string, into: HTMLInputElement | HTMLTextAreaElement = field()) =>
+  typeInto(into, text);
+const save = saveDialog;
 
 describe("Describing an image in a store", () => {
   // The Wardrobe store's cloak.jpg has no description, and crown.jpg has one.

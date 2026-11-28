@@ -1,7 +1,8 @@
-import { EditStoreImageRequest } from "@app/shared";
+import { EditStoreImageRequest, StoreImageRetirement } from "@app/shared";
 import type { VueWrapper } from "@vue/test-utils";
 import { expect, vi } from "vitest";
 import { json } from "@/app.fixture.ts";
+import { thumbnailOf } from "@/components/production/ImageGrid.fixture.ts";
 import { StandInXhr } from "@/services/file-upload.fixture.ts";
 
 // Made-up images: the Scenery store has two, the Props and Wardrobe stores none.
@@ -16,24 +17,29 @@ export const linkTo = (name: string) => `https://files.example/stores/${name}?si
 export const STORAGE = "https://files.example/";
 
 /** A stand-in API holding the stores' images, changed by uploads, removals and renames, their
- *  descriptions by "<store>/<name>", changed by saves, and the productions "2026" and "2027":
- *  a failing store's images won't load, and a gone image has been deleted since the list. */
+ *  descriptions and retirements by "<store>/<name>", changed by saves, retirements and
+ *  restores, and the productions "2026" and "2027": a failing store's images won't load, and a
+ *  gone image has been deleted since the list. */
 export function serveStores({
   failing,
   gone,
   held = twoInScenery(),
   described = {},
+  retired = {},
 }: {
   failing?: string;
   gone?: string;
   held?: Record<string, string[]>;
   described?: Record<string, string>;
+  retired?: Record<string, StoreImageRetirement>;
 } = {}) {
   vi.stubGlobal("XMLHttpRequest", StandInXhr);
   const fetch = vi.fn(async (url: string, init?: RequestInit) => {
     if (url === STORAGE) return stored(held, init?.body);
     const [, store = "", ask] =
-      /^\/api\/stores\/([\w-]+)\/(image-links|image-link\?.*|images\?.*|uploads)$/.exec(url) ?? [];
+      /^\/api\/stores\/([\w-]+)\/(image-links|image-link\?.*|images\?.*|retirements\?.*|uploads)$/.exec(
+        url,
+      ) ?? [];
     const names = held[store];
     if (store === failing) return new Response(null, { status: 500 });
     if (ask === "uploads" && names) {
@@ -41,11 +47,21 @@ export function serveStores({
       if (names.includes(name) && !replace) return new Response(null, { status: 409 });
       return json({ url: STORAGE, fields: { key: `${store}/${name}` } });
     }
+    if (ask?.startsWith("retirements?") && names) {
+      const name = new URLSearchParams(ask.slice("retirements?".length)).get("name") ?? "";
+      if (!names.includes(name)) return new Response(null, { status: 404 });
+      if (init?.method === "DELETE") delete retired[`${store}/${name}`];
+      else {
+        retired[`${store}/${name}`] = StoreImageRetirement.parse(JSON.parse(String(init?.body)));
+      }
+      return new Response(null, { status: 204 });
+    }
     if (ask?.startsWith("images?") && names) {
       const name = new URLSearchParams(ask.slice("images?".length)).get("name") ?? "";
       if (!names.includes(name)) return new Response(null, { status: 404 });
       if (init?.method !== "PUT") {
         delete described[`${store}/${name}`];
+        delete retired[`${store}/${name}`];
         held[store] = names.filter((each) => each !== name);
         return new Response(null, { status: 204 });
       }
@@ -53,15 +69,24 @@ export function serveStores({
       if (edited.name !== name && names.includes(edited.name)) {
         return json({ message: `${edited.name} is already in the store.` }, 409);
       }
+      const retirement = retired[`${store}/${name}`];
       delete described[`${store}/${name}`];
+      delete retired[`${store}/${name}`];
       held[store] = names.map((each) => (each === name ? edited.name : each));
       if (edited.description) described[`${store}/${edited.name}`] = edited.description;
+      if (retirement) retired[`${store}/${edited.name}`] = retirement;
       return new Response(null, { status: 204 });
     }
     if (ask === "image-links" && names) {
       const linkOf = (name: string) => {
         const description = described[`${store}/${name}`];
-        return { name, url: linkTo(name), ...(description && { description }) };
+        const retirement = retired[`${store}/${name}`];
+        return {
+          name,
+          url: linkTo(name),
+          ...(description && { description }),
+          ...(retirement && { retired: retirement }),
+        };
       };
       return json({ links: names.map(linkOf) });
     }
@@ -88,13 +113,10 @@ function stored(held: Record<string, string[]>, form: unknown) {
 
 export const asked = (fetch: ReturnType<typeof serveStores>, match: (url: string) => boolean) =>
   fetch.mock.calls.map(([url]) => url).filter(match);
-export const thumbnails = (wrapper: VueWrapper) =>
-  wrapper.findAll("main [data-test=image] [data-test=name]").map((name) => name.text());
 export const shownName = () => document.querySelector(".pswp__name")?.textContent;
 
 export async function view(wrapper: VueWrapper, name: string) {
-  const image = wrapper.findAll("main [data-test=image]").find((each) => each.text() === name);
-  await image?.get(".thumb-open").trigger("click");
+  await thumbnailOf(wrapper, name).get(".thumb-open").trigger("click");
   // Its code arrives on the first open.
   await vi.waitFor(() => expect(shownName()).toBe(name));
 }

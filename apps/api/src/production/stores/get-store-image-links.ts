@@ -5,8 +5,8 @@ import type { StoreDescriptionStore } from "./store-description-store.ts";
 import type { StoreImageStore } from "./store-image-store.ts";
 
 // GET /api/stores/{storeId}/image-links: a short-lived link to each of the store's images,
-// with its description if it has one, so its page takes one request for them all (stores FR6,
-// FR17, ADR 0043). Open to every signed-in role. 404 for a department with no store.
+// with its description if it has one, and when and why it was retired if it was, so its page
+// takes one request for them all (stores FR6, FR17, FR31, ADR 0043). Open to every signed-in role. 404 for a department with no store.
 export function createGetStoreImageLinks(
   images: StoreImageStore,
   descriptions: StoreDescriptionStore,

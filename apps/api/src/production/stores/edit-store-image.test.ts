@@ -1,15 +1,8 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ItemImageLinks } from "@app/shared";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createDeleteStoreImage } from "./delete-store-image.ts";
-import { createEditStoreImage } from "./edit-store-image.ts";
-import { createGetStoreImageLink } from "./get-store-image-link.ts";
-import { createGetStoreImageLinks } from "./get-store-image-links.ts";
-import { inMemoryStoreDescriptionStore } from "./store-description-store.ts";
-import { putStoreImages } from "./store-image.fixture.ts";
-import { folderStoreImageStore } from "./store-image-store.ts";
+import { putStoreImages, storeImagesIn } from "./store-image.fixture.ts";
 
 let folder: string;
 beforeEach(async () => {
@@ -20,44 +13,7 @@ afterEach(async () => {
   await rm(folder, { recursive: true, force: true });
 });
 
-function aStore() {
-  const images = folderStoreImageStore(folder);
-  const descriptions = inMemoryStoreDescriptionStore();
-  const editImage = createEditStoreImage(images, descriptions);
-  const edit = (name: string, body: unknown, store = "wardrobe") =>
-    editImage({
-      pathParameters: { storeId: store },
-      queryStringParameters: { name },
-      body: JSON.stringify(body),
-    });
-  return {
-    edit,
-    /** Saves the dialog with the image's name as it is. */
-    describeImage: (name: string, body: { description: unknown }, store = "wardrobe") =>
-      edit(name, { name, ...body }, store),
-    rename: (name: string, to: string, description = "") => edit(name, { name: to, description }),
-    linkTo: async (name: string) =>
-      (
-        await createGetStoreImageLink(images)({
-          pathParameters: { storeId: "wardrobe" },
-          queryStringParameters: { name },
-        })
-      ).statusCode,
-    remove: (name: string) =>
-      createDeleteStoreImage(
-        images,
-        descriptions,
-      )({ pathParameters: { storeId: "wardrobe" }, queryStringParameters: { name } }),
-    async described() {
-      const res = await createGetStoreImageLinks(
-        images,
-        descriptions,
-      )({ pathParameters: { storeId: "wardrobe" } });
-      const { links } = ItemImageLinks.parse(JSON.parse(res.body ?? ""));
-      return Object.fromEntries(links.map(({ name, description }) => [name, description]));
-    },
-  };
-}
+const aStore = () => storeImagesIn(folder);
 
 describe("editing a store's image", () => {
   it("keeps the description, trimmed, giving it with the image's link", async () => {
@@ -125,7 +81,8 @@ describe("editing a store's image", () => {
       (await store.describeImage("measurements.pdf", { description: "Sizes" })).statusCode,
     ).toBe(404);
     expect(
-      (await store.describeImage("crown.jpg", { description: "Gold" }, "sfx")).statusCode,
+      (await store.describeImage("crown.jpg", { description: "Gold" }, { store: "sfx" }))
+        .statusCode,
     ).toBe(404);
   });
 
@@ -153,7 +110,7 @@ describe("editing a store's image", () => {
     const store = aStore();
     await store.describeImage("crown.jpg", { description: "Gold, fits a child's head" });
 
-    await store.rename("crown.jpg", "gold-crown.jpg", "Gold, fits a child's head");
+    await store.rename("crown.jpg", "gold-crown.jpg", { description: "Gold, fits a child's head" });
     await putStoreImages(folder, "wardrobe", "crown.jpg");
 
     expect(await store.described()).toEqual({
@@ -175,7 +132,7 @@ describe("editing a store's image", () => {
     const store = aStore();
     await store.describeImage("crown.jpg", { description: "Gold" });
 
-    const res = await store.rename("crown.jpg", "../other/x.jpg", "Silver");
+    const res = await store.rename("crown.jpg", "../other/x.jpg", { description: "Silver" });
 
     expect(res.statusCode).toBe(400);
     expect(await store.described()).toEqual({ "cloak.jpg": undefined, "crown.jpg": "Gold" });
@@ -186,7 +143,7 @@ describe("editing a store's image", () => {
     await store.describeImage("crown.jpg", { description: "Gold" });
     await store.describeImage("cloak.jpg", { description: "Red velvet" });
 
-    const res = await store.rename("crown.jpg", "cloak.jpg", "Silver");
+    const res = await store.rename("crown.jpg", "cloak.jpg", { description: "Silver" });
 
     expect(res.statusCode).toBe(409);
     expect(JSON.parse(res.body ?? "")).toEqual({ message: "cloak.jpg is already in the store." });
@@ -197,9 +154,21 @@ describe("editing a store's image", () => {
     const store = aStore();
     await store.rename("crown.jpg", "gold-crown.jpg");
 
-    const res = await store.rename("crown.jpg", "tiara.jpg", "Gold");
+    const res = await store.rename("crown.jpg", "tiara.jpg", { description: "Gold" });
 
     expect(res.statusCode).toBe(404);
     expect(Object.keys(await store.described())).toEqual(["cloak.jpg", "gold-crown.jpg"]);
+  });
+
+  it("keeps a retired image's record under its new name", async () => {
+    const store = aStore();
+    await store.retire("crown.jpg", { on: "2026-11-03", reason: "Dented" });
+
+    await store.rename("crown.jpg", "gold-crown.jpg");
+
+    expect((await store.details())["gold-crown.jpg"]?.retired).toEqual({
+      on: "2026-11-03",
+      reason: "Dented",
+    });
   });
 });

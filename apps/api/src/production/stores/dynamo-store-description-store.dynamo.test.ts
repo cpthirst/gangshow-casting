@@ -28,6 +28,6 @@ describe("DynamoDB store descriptions", () => {
       documentClient(new DynamoDBClient({})),
       table.tableName,
     );
-    expect(await again.list("wardrobe")).toEqual(new Map([["crown.jpg", "Gold"]]));
+    expect(await again.list("wardrobe")).toEqual(new Map([["crown.jpg", { description: "Gold" }]]));
   });
 });

@@ -2,7 +2,7 @@
 id: stores.E3.S3
 title: Mark a stores item as retired
 epic: E3
-status: ready
+status: done
 ---
 
 ## Story
@@ -50,9 +50,9 @@ Given throne.jpg and barrel.jpg are retired
 Then the grid shows crown.jpg, then barrel.jpg and throne.jpg, greyed out and in name order, after it
 
 ### AC9: The viewer's info button says why
-Given throne.jpg was retired on 3 November 2026 by `stage-manager`, for "Leg snapped at the 2026 get-out"
+Given throne.jpg was retired on 3 November 2026, for "Leg snapped at the 2026 get-out"
 When anyone signed in opens it in the viewer
-Then it has an info button beside download, which shows "Retired 3 November 2026", the reason, and "Recorded by stage-manager"
+Then it has an info button beside download, which shows "Retired 3 November 2026" and the reason
 
 ### AC10: An image in store has no info button
 When anyone opens crown.jpg in the viewer
@@ -87,16 +87,16 @@ Then the page says it's no longer in the store, and the grid catches up
 
 - FRs: FR29, FR30, FR31, FR32
 - Depends on: stores.E3.S1 (the dialog and the 300-character count follow the description's), stores.E2.S3 (AC13)
-- Retiring keeps the image in file storage. Its date, reason and who recorded it (the account's username, ADR 0018) are stored beside its description, so the ADR from E1.S1 is amended to say so. No new AWS resource.
+- Retiring keeps the image in file storage. Its date and reason are stored beside its description, so the ADR from E1.S1 is amended to say so. No new AWS resource.
 - Safeguarding: a reason is about the item. Help (E5.S1) says not to name cast members in it, as for descriptions. It's shown as text, never as HTML.
 - The icon comes from the app's shared Font Awesome set (`utils/icons.ts`). It is `faMoon`, a moon: the item is retired, not gone, distinct from the trash icon that deletes.
 - The grid and viewer are shared with the production gallery. The greyed look, the bottom-of-grid order and the info button are options of the shared pieces, off on the production pages, and tested once in the shared pieces' own tests.
 - A retired image keeps its pencil: its name and description can still be edited.
-- Decided by Nick Hirst, 2026-11-28: date and reason, undoable with Restore.
+- Decided by Nick Hirst, 2026-11-28: date and reason, undoable with Restore. Who retired it isn't kept: a retirement would otherwise hold a team member's username indefinitely, shown to everyone signed in, beyond the team data CLAUDE.md allows.
 - Decided by Nick Hirst, 2026-11-28, on ux-reviewer's advice: a tile's icons come off the photo, into a row of their own above it, as a list's icons come first. Three 44px phone icons would cover a 140px tile's whole top strip. Each tile, top to bottom:
   - the icon row (`.thumb-icons`, no longer positioned over the photo): left-aligned, wrapping as a safety net, the shared `.icon-button` sizes, in the order pencil, Retire, trash. Someone who can't change the store sees no row.
   - the square photo.
   - the name on one line, cut short with an ellipsis.
   - the description, if any, cut to two lines (no space kept when there's none), inside the open button.
-- The grid is `repeat(auto-fill, minmax(8.5rem, 1fr))`: two columns at 320px and 360px, about six on desktop. A retired tile greys only its photo, never its icons, and has a "Retired" `.pill` on its name line, so grey isn't the only sign. Its Retire icon goes, leaving pencil then trash. The production file pages use the same tile: their row holds only the trash, and their images have no description.
+- The grid is `repeat(auto-fill, minmax(8.5rem, 1fr))`: two columns at 320px and 360px, about six on desktop. A retired tile greys only its photo, never its icons, and has a "Retired" `.pill` on its own line under the name, so grey isn't the only sign. Its Retire icon goes, leaving pencil then trash. The production file pages use the same tile: their row holds only the trash, and their images have no description.
 - Out of scope: a history of retirements and restores; retiring several at once.

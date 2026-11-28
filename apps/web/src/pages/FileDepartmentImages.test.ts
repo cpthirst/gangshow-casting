@@ -2,6 +2,7 @@ import { enableAutoUnmount, flushPromises, type VueWrapper } from "@vue/test-uti
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openAppAt } from "@/app.fixture.ts";
 import * as confirmDialog from "@/components/common/ConfirmDialog.fixture.ts";
+import { thumbnailOf, thumbnails } from "@/components/production/ImageGrid.fixture.ts";
 import { reduceMotion } from "@/composables/useImageViewer.fixture.ts";
 import { downloadFrom, openFileTab } from "@/services/file-link.ts";
 import { aFile, chooseFiles } from "@/services/file-upload.fixture.ts";
@@ -45,8 +46,6 @@ describe("An item's images, on any file page", () => {
 
   const headings = (wrapper: VueWrapper) =>
     wrapper.findAll("main [aria-labelledby=files-heading] h3").map((h) => h.text());
-  const thumbnails = (wrapper: VueWrapper) =>
-    wrapper.findAll("main [data-test=image] [data-test=name]").map((name) => name.text());
 
   it("shows the item's images as thumbnails under Images, sorted by name, then its other files' rows under Other Files", async () => {
     apiHolds({ scenery: openingNumberMix() });
@@ -150,10 +149,7 @@ describe("An item's images, on any file page", () => {
     apiHolds({ scenery: openingNumberMix() });
     const { wrapper } = await openAppAt(pageOf("scenery"));
 
-    const setPlan = wrapper
-      .findAll("main [data-test=image]")
-      .find((thumbnail) => thumbnail.text() === "set-plan.jpg");
-    await setPlan?.get(".thumb-open").trigger("click");
+    await thumbnailOf(wrapper, "set-plan.jpg").get(".thumb-open").trigger("click");
     await flushPromises();
 
     const shownName = () => document.querySelector(".pswp__name")?.textContent;
@@ -187,10 +183,7 @@ describe("Opening and downloading from the image viewer, on any file page", () =
   async function viewSetPlan(held = openingNumberImages()) {
     apiHolds({ scenery: held });
     const { wrapper } = await openAppAt(pageOf("scenery"));
-    const setPlan = wrapper
-      .findAll("main [data-test=image]")
-      .find((thumbnail) => thumbnail.text() === "set-plan.jpg");
-    await setPlan?.get(".thumb-open").trigger("click");
+    await thumbnailOf(wrapper, "set-plan.jpg").get(".thumb-open").trigger("click");
     await vi.waitFor(() => expect(document.querySelector(".pswp")).not.toBeNull());
     return { wrapper, held };
   }
@@ -256,10 +249,7 @@ describe("Opening and downloading from the image viewer, on any file page", () =
       expect(wrapper.get("main [data-test=file-problem]").text()).toBe(
         "set-plan.jpg isn't there any more.",
       );
-      expect(wrapper.findAll("main [data-test=image]").map((each) => each.text())).toEqual([
-        "backdrop.png",
-        "wings.webp",
-      ]);
+      expect(thumbnails(wrapper)).toEqual(["backdrop.png", "wings.webp"]);
     },
   );
 
@@ -293,13 +283,8 @@ describe("Removing an image, on any file page", () => {
     ],
   });
 
-  const thumbnails = (wrapper: VueWrapper) =>
-    wrapper.findAll("main [data-test=image] [data-test=name]").map((name) => name.text());
-  const trashFor = (wrapper: VueWrapper, name: string) => {
-    const found = wrapper.findAll("main [data-test=image]").find((each) => each.text() === name);
-    if (!found) throw new Error(`No thumbnail for ${name}`);
-    return found.get("[data-test=delete]");
-  };
+  const trashFor = (wrapper: VueWrapper, name: string) =>
+    thumbnailOf(wrapper, name).get("[data-test=delete]");
   const deletes = () => requests((_, init) => init?.method === "DELETE");
 
   it("gives someone with Stage a trash icon on each thumbnail", async () => {

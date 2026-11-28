@@ -4,6 +4,8 @@ import { computed, nextTick, ref, shallowRef, watch } from "vue";
 import FileUpload from "@/components/production/FileUpload.vue";
 import ImageGrid from "@/components/production/ImageGrid.vue";
 import StoreImageDialog from "@/components/production/StoreImageDialog.vue";
+import StoreRetireDialog from "@/components/production/StoreRetireDialog.vue";
+import { useConfirm } from "@/composables/useConfirm.ts";
 import { dropThenRefocus, useFileRemoval } from "@/composables/useFileRemoval.ts";
 import { showPageTitle } from "@/router/index.ts";
 import { goneSinceLoaded, openOrDownload } from "@/services/file-open.ts";
@@ -12,23 +14,27 @@ import {
   storeImageLinkPath,
   storeImageLinksPath,
   storeImagePath,
+  storeRetirementPath,
   storeUploadsPath,
 } from "@/services/production.ts";
-import { canChangeStore, sendJson } from "@/services/sign-in.ts";
+import { apiFetch, canChangeStore, sendJson } from "@/services/sign-in.ts";
 import { opensInBrowser, sortFiles } from "@/utils/file-display.ts";
 import { storeImageEditFrom } from "@/utils/store-image-edit.ts";
+import { retirementFrom } from "@/utils/store-retirement.ts";
 
 // One of the show's stores, from the shared list (stores FR3): its images in the gallery's
 // grid and viewer, from one request for their links (FR6), whichever production is open, as
 // stores belong to none (FR2, ADR 0043). Those who may change the store add images through the
 // shared upload area, which takes only images here, remove them with the trash icon an item's
-// thumbnails have, and rename and describe them from a pencil on each thumbnail and in the
-// viewer (FR4, FR12, FR15, FR16, FR19).
+// thumbnails have, rename and describe them from a pencil on each thumbnail and in the viewer,
+// and retire them from a Retire button beside it, restoring them from the viewer's info
+// (FR4, FR12, FR15, FR16, FR19, FR29 to FR32).
 
 const props = defineProps<{ store: StoreId }>();
 
 type Links = ItemImageLinks["links"];
 type Described = Pick<Links[number], "name" | "description">;
+type Field = "name" | "on" | "reason";
 type State = { status: "loading" } | { status: "error" } | { status: "loaded"; links: Links };
 
 const state = ref<State>({ status: "loading" });
@@ -37,11 +43,14 @@ const title = computed(() => storeTitle(props.store));
 // failed.
 const problem = ref<string>();
 const { deleting, remove: removeFile } = useFileRemoval();
-// The image whose dialog is open, and its pencil, which has focus again once it closes.
-const editing = shallowRef<{ image: Described; from: HTMLElement }>();
+// The image whose dialog is open, editing or retiring it, and the button it was opened from,
+// which has focus again once it closes.
+const editing = shallowRef<{ dialog: "edit" | "retire"; image: Described; from: HTMLElement }>();
 const saving = ref(false);
-const nameError = ref("");
+// Why what's typed can't be saved, by field, and why the last save failed.
+const fieldErrors = ref<Partial<Record<Field, string>>>({});
 const editError = ref("");
+const askToConfirm = useConfirm();
 
 let loads = 0;
 
@@ -96,14 +105,14 @@ const drop = (store: StoreId, name: string) => () => {
   state.value.links = state.value.links.filter((link) => link.name !== name);
 };
 
-function startEditing(image: Described, from: HTMLElement) {
-  nameError.value = "";
+function startEditing(dialog: "edit" | "retire", image: Described, from: HTMLElement) {
+  fieldErrors.value = {};
   editError.value = "";
-  editing.value = { image, from };
+  editing.value = { dialog, image, from };
 }
 
 // Closes the dialog first: until it has gone, the page behind it can't take focus. Gives back
-// the pencil it was opened from.
+// the button it was opened from.
 async function stopEditing() {
   const from = editing.value?.from;
   editing.value = undefined;
@@ -119,47 +128,21 @@ function describedAs(link: Links[number], description: string) {
   return description ? { ...undescribed, description } : undescribed;
 }
 
-// For everyone (FR15, FR16), "" clearing the description. A new name renames the image, and
-// the grid catches up with storage, which links it under its new name; a name already in the
-// store is refused on its field. An image deleted or renamed since the page loaded says so,
-// and the grid catches up. A store switched to meanwhile isn't this one.
-async function save(typedName: string, typedDescription: string) {
+// Sends the open dialog's change, its Save waiting meanwhile, and hands `saved` the answer,
+// which throws for one that failed: the dialog stays open, saying so. An image deleted since
+// the page loaded closes it instead. A store switched to meanwhile isn't this one.
+async function saveFromDialog(
+  name: string,
+  send: () => Promise<Response>,
+  saved: (res: Response) => Promise<void>,
+) {
   const store = props.store;
-  const name = editing.value?.image.name;
-  if (name === undefined) return;
-  const edit = storeImageEditFrom(name, typedName, typedDescription);
-  nameError.value = edit.ok ? "" : edit.nameError;
-  if (!edit.ok) return;
-  const { request } = edit;
   saving.value = true;
   try {
-    const res = await sendJson(storeImagePath(store, name), "PUT", request);
+    const res = await send();
     if (props.store !== store) return;
-    if (res.status === 404) {
-      await dropThenRefocus(await stopEditing(), ".thumb-edit", drop(store, name));
-      problem.value = goneSinceLoaded(name).problem;
-      await load();
-      return;
-    }
-    const refusal = res.status === 409 ? await refusalMessage(res) : undefined;
-    if (refusal) {
-      nameError.value = refusal;
-      return;
-    }
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    if (request.name === name) {
-      if (state.value.status === "loaded") {
-        state.value.links = state.value.links.map((link) =>
-          link.name === name ? describedAs(link, request.description) : link,
-        );
-      }
-      await finishEditing();
-      return;
-    }
-    await stopEditing();
-    await load();
-    await nextTick();
-    pencilFor(request.name)?.focus();
+    if (res.status === 404) await goneWhileEditing(store, name);
+    else await saved(res);
   } catch {
     editError.value = "Couldn't save the changes. Try again.";
   } finally {
@@ -167,11 +150,103 @@ async function save(typedName: string, typedDescription: string) {
   }
 }
 
-// An image's pencil on its thumbnail, as named for it.
-const pencilFor = (name: string) =>
-  [...document.querySelectorAll<HTMLElement>("main .thumb-edit")].find(
-    (pencil) => pencil.getAttribute("aria-label") === `Edit ${name}`,
+// The dialog's image was deleted or renamed since the page loaded: the dialog closes, the page
+// says so, and the grid catches up, focus going to the same kind of button nearby.
+async function goneWhileEditing(store: StoreId, name: string) {
+  const opener = editing.value?.dialog === "retire" ? ".thumb-retire" : ".thumb-edit";
+  await dropThenRefocus(await stopEditing(), opener, drop(store, name));
+  problem.value = goneSinceLoaded(name).problem;
+  await load();
+}
+
+// For everyone (FR15, FR16), "" clearing the description. A new name renames the image, and
+// the grid catches up with storage, which links it under its new name; a name already in the
+// store is refused on its field.
+async function save(typedName: string, typedDescription: string) {
+  const name = editing.value?.image.name;
+  if (name === undefined) return;
+  const edit = storeImageEditFrom(name, typedName, typedDescription);
+  fieldErrors.value = edit.ok ? {} : { name: edit.nameError };
+  if (!edit.ok) return;
+  const { request } = edit;
+  const store = props.store;
+  await saveFromDialog(
+    name,
+    () => sendJson(storeImagePath(store, name), "PUT", request),
+    async (res) => {
+      const refusal = res.status === 409 ? await refusalMessage(res) : undefined;
+      if (refusal) {
+        fieldErrors.value = { name: refusal };
+        return;
+      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (request.name === name) {
+        if (state.value.status === "loaded") {
+          state.value.links = state.value.links.map((link) =>
+            link.name === name ? describedAs(link, request.description) : link,
+          );
+        }
+        await finishEditing();
+        return;
+      }
+      await stopEditing();
+      await load();
+      await nextTick();
+      controlOf(request.name, ".thumb-edit")?.focus();
+    },
   );
+}
+
+// For everyone, keeping the image (FR29, FR30). The grid catches up with the API, and focus
+// goes to the image, now at the end of the grid.
+async function retire(on: string, typedReason: string) {
+  const name = editing.value?.image.name;
+  if (name === undefined) return;
+  const retirement = retirementFrom(on, typedReason);
+  fieldErrors.value = retirement.ok ? {} : retirement.errors;
+  if (!retirement.ok) return;
+  const store = props.store;
+  await saveFromDialog(
+    name,
+    () => sendJson(storeRetirementPath(store, name), "PUT", retirement.request),
+    async (res) => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      await stopEditing();
+      await load();
+      await nextTick();
+      controlOf(name, ".thumb-open")?.focus();
+    },
+  );
+}
+
+// For everyone, once confirmed (FR32): the image goes back among the others in name order.
+// from: what opens it, which keeps focus. An image deleted since the page loaded says so, and
+// the grid catches up. A store switched to meanwhile isn't this one.
+async function restore({ name }: { name: string }, from: HTMLElement) {
+  const store = props.store;
+  problem.value = undefined;
+  if (!(await askToConfirm(`Restore ${name} to the store?`, "Restore image", from))) return;
+  try {
+    const res = await apiFetch(storeRetirementPath(store, name), { method: "DELETE" });
+    if (props.store !== store) return;
+    if (res.status === 404) problem.value = goneSinceLoaded(name).problem;
+    else if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  } catch {
+    problem.value = `Couldn't restore ${name}. Try again.`;
+    return;
+  }
+  await load();
+  await nextTick();
+  controlOf(name, ".thumb-open")?.focus();
+}
+
+// One of an image's controls on its thumbnail, the tile found by the image's name.
+function controlOf(name: string, selector: string) {
+  const tile = [...document.querySelectorAll("main [data-test=image]")].find(
+    (each) => each.querySelector("[data-test=name]")?.textContent === name,
+  );
+  return tile?.querySelector<HTMLElement>(selector);
+}
 </script>
 
 <template>
@@ -200,23 +275,36 @@ const pencilFor = (name: string) =>
       :given-links="state.links"
       :may-remove="canChangeStore(store)"
       :may-edit="canChangeStore(store)"
+      :may-retire="canChangeStore(store)"
       :deleting="deleting"
       :problem="problem"
       @choose="choose($event)"
       @download="choose($event, true)"
       @remove="remove"
-      @edit="startEditing"
+      @edit="(image, from) => startEditing('edit', image, from)"
+      @retire="(image, from) => startEditing('retire', image, from)"
+      @restore="restore"
     />
     <p v-else data-test="no-images" tabindex="-1">The {{ departments[store].name }} store has no images yet.</p>
     <StoreImageDialog
-      v-if="editing"
+      v-if="editing?.dialog === 'edit'"
       :key="editing.image.name"
       :name="editing.image.name"
       :description="editing.image.description ?? ''"
       :saving="saving"
-      :name-error="nameError"
+      :name-error="fieldErrors.name ?? ''"
       :error="editError"
       @save="save"
+      @cancel="finishEditing"
+    />
+    <StoreRetireDialog
+      v-if="editing?.dialog === 'retire'"
+      :key="editing.image.name"
+      :name="editing.image.name"
+      :saving="saving"
+      :errors="fieldErrors"
+      :error="editError"
+      @save="retire"
       @cancel="finishEditing"
     />
   </template>

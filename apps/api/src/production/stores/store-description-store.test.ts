@@ -34,7 +34,7 @@ describe("file store descriptions", () => {
     await fileStoreDescriptionStore(dataDir).describe("wardrobe", "crown.jpg", "Gold");
 
     expect(await fileStoreDescriptionStore(dataDir).list("wardrobe")).toEqual(
-      new Map([["crown.jpg", "Gold"]]),
+      new Map([["crown.jpg", { description: "Gold" }]]),
     );
   });
 });

@@ -159,21 +159,24 @@ describe("a change to a store", () => {
   );
 
   it.each([
-    ["DELETE", "removal of a Scenery", "scenery", "You can view the scenery, but not change it."],
-    ["PUT", "edit of a Wardrobe", "wardrobe", "You can view the wardrobe, but not change it."],
+    ["DELETE", "images", "removal of a Scenery", "scenery", "the scenery, but not change it"],
+    ["PUT", "images", "edit of a Wardrobe", "wardrobe", "the wardrobe, but not change it"],
+    ["PUT", "retirements", "retirement of a Props", "props", "the props, but not change them"],
+    ["DELETE", "retirements", "restore of a Props", "props", "the props, but not change them"],
   ] as const)(
-    "refuses a Director's %s %s store image with the department's refusal",
-    async (method, _change, store, message) => {
+    "refuses a Director's %s %s %s store image with the department's refusal",
+    async (method, route, _change, store, refused) => {
+      const message = `You can view ${refused}.`;
       const reached = vi.fn(async () => ({ statusCode: 204 }));
       const api = lambdaEntry(
-        { [`${method} /api/stores/{storeId}/images`]: reached },
+        { [`${method} /api/stores/{storeId}/${route}`]: reached },
         inMemoryProductionListStore(["2027", "2028"]),
       );
 
       const res = await api(
         request(
           method,
-          `/api/stores/${store}/images`,
+          `/api/stores/${store}/${route}`,
           {
             queryStringParameters: { name: "crown.jpg" },
             body: '{"name":"tiara.jpg","description":"Gold"}',

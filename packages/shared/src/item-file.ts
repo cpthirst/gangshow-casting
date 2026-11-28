@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { DepartmentId } from "./api-routes.ts";
 import { fileTypeOf, ItemFileName, UploadedFileName } from "./file-name.ts";
-import { StoreImageDescription } from "./stores.ts";
+import { StoreImageDescription, StoreImageRetirement } from "./stores.ts";
 
 /**
  * The Production departments that keep files per item, each in its own folder,
@@ -54,14 +54,15 @@ export const FILE_LINK_SECONDS = 5 * 60;
 
 /** GET /api/productions/{productionId}/items/{itemId}/scenery-image-links: a short-lived link
  *  to each of the item's images (production-image-gallery FR1), from one request. A store's
- *  links give each image's description too, if it has one (stores FR17); an item's images
- *  have none. */
+ *  links give each image's description too, if it has one (stores FR17), and its record if
+ *  it's retired (FR31); an item's images have neither. */
 export const ItemImageLinks = z.strictObject({
   links: z.array(
     z.strictObject({
       name: ItemFileName,
       url: ItemFileLink.shape.url,
       description: StoreImageDescription.optional(),
+      retired: StoreImageRetirement.optional(),
     }),
   ),
 });

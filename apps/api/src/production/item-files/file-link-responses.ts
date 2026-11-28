@@ -1,4 +1,9 @@
-import { type ItemFile, ItemFileLinkQuery, isGalleryImage } from "@app/shared";
+import {
+  type ItemFile,
+  ItemFileLinkQuery,
+  isGalleryImage,
+  type StoreImageDetails,
+} from "@app/shared";
 import type { ApiEvent } from "#/http/handler.ts";
 import { jsonResponse, uncached } from "#/http/json.ts";
 import type { LinkOptions } from "./file-headers.ts";
@@ -6,12 +11,13 @@ import type { LinkOptions } from "./file-headers.ts";
 // The answers that give short-lived links to files, an item's or a store's (ADR 0030,
 // ADR 0042, ADR 0043). Anyone holding a link can use it for a while, so none is kept.
 
-/** Links to each image among the files, from one request, each with its description if
- *  `descriptions` has one: a store's images have them, an item's don't. */
+/** Links to each image among the files, from one request, each with its details, its
+ *  description and retirement, if `details` has them: a store's images have them, an item's
+ *  don't. */
 export async function imageLinksResponse(
   files: ItemFile[],
   linkTo: (name: string) => Promise<string | undefined>,
-  descriptions: ReadonlyMap<string, string> = new Map(),
+  details: ReadonlyMap<string, StoreImageDetails> = new Map(),
 ) {
   const images = files.filter(({ name }) => isGalleryImage(name));
   const linked = await Promise.all(
@@ -19,8 +25,7 @@ export async function imageLinksResponse(
       // Gone since the list, if deleted meanwhile: left out, as the next list will be.
       const url = await linkTo(name);
       if (url === undefined) return [];
-      const description = descriptions.get(name);
-      return [description === undefined ? { name, url } : { name, url, description }];
+      return [{ name, url, ...details.get(name) }];
     }),
   );
   return uncached(jsonResponse(200, { links: linked.flat() }));

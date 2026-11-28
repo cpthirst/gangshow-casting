@@ -71,11 +71,29 @@ export const MAX_DESCRIPTION_LENGTH = 300;
  *  never "" (stores FR15, FR17). */
 export const StoreImageDescription = z.string().min(1).max(MAX_DESCRIPTION_LENGTH);
 
-/** Every store's image descriptions, by store then image name, as the API keeps them locally:
- *  a store or image with none is left out. */
+/** A retired stores image's record, kept and sent as PUT /api/stores/{storeId}/retirements?name=…
+ *  (stores FR29 to FR31): the day it was retired, and why, trimmed before its length is
+ *  checked, which it needs; a reason takes a description's limit. The image stays in the
+ *  store. Who retired it isn't kept: it would hold a team member's username for years. */
+export const StoreImageRetirement = z.strictObject({
+  on: z.iso.date(),
+  reason: z.string().trim().min(1).max(MAX_DESCRIPTION_LENGTH),
+});
+export type StoreImageRetirement = z.infer<typeof StoreImageRetirement>;
+
+/** What's kept about a stores image beside the image itself: its description and, once
+ *  retired, its retirement. An image with neither has no details. */
+export const StoreImageDetails = z.strictObject({
+  description: StoreImageDescription.optional(),
+  retired: StoreImageRetirement.optional(),
+});
+export type StoreImageDetails = z.infer<typeof StoreImageDetails>;
+
+/** Every store's image details, by store then image name, as the API keeps them locally: a
+ *  store or image with none is left out. */
 export const StoreDescriptions = z.partialRecord(
   z.enum(storeIds),
-  z.record(z.string(), StoreImageDescription),
+  z.record(z.string(), StoreImageDetails),
 );
 export type StoreDescriptions = z.infer<typeof StoreDescriptions>;
 

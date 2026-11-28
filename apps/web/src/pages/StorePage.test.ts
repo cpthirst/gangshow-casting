@@ -3,6 +3,7 @@ import { enableAutoUnmount, flushPromises, type VueWrapper } from "@vue/test-uti
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openAppAt } from "@/app.fixture.ts";
 import * as confirmDialog from "@/components/common/ConfirmDialog.fixture.ts";
+import { thumbnailOf, thumbnails } from "@/components/production/ImageGrid.fixture.ts";
 import { downloadFrom } from "@/services/file-link.ts";
 import { aFile, chooseFiles } from "@/services/file-upload.fixture.ts";
 import { openProduction, openProductionYear } from "@/services/production.ts";
@@ -14,7 +15,6 @@ import {
   STORAGE,
   serveStores,
   shownName,
-  thumbnails,
   twoInScenery,
   viewThrone,
 } from "@/services/stores-api.fixture.ts";
@@ -251,10 +251,7 @@ describe("Adding an image to a store", () => {
     const { wrapper } = await openAppAt("/stores/scenery");
     await chooseFiles(wrapper, aFile("castle-backdrop.png"));
 
-    const added = wrapper
-      .findAll("main [data-test=image]")
-      .find((each) => each.text() === "castle-backdrop.png");
-    await added?.get(".thumb-open").trigger("click");
+    await thumbnailOf(wrapper, "castle-backdrop.png").get(".thumb-open").trigger("click");
 
     await vi.waitFor(() => expect(shownName()).toBe("castle-backdrop.png"));
   });
@@ -355,11 +352,8 @@ describe("Adding an image to a store", () => {
 });
 
 describe("Removing an image from a store", () => {
-  const trashFor = (wrapper: VueWrapper, name: string) => {
-    const found = wrapper.findAll("main [data-test=image]").find((each) => each.text() === name);
-    if (!found) throw new Error(`No thumbnail for ${name}`);
-    return found.get("[data-test=delete]");
-  };
+  const trashFor = (wrapper: VueWrapper, name: string) =>
+    thumbnailOf(wrapper, name).get("[data-test=delete]");
   const removals = (fetch: ReturnType<typeof serveStores>) =>
     fetch.mock.calls.filter(([, init]) => init?.method === "DELETE").map(([url]) => url);
 

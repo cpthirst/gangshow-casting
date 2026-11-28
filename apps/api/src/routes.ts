@@ -28,6 +28,8 @@ import { createDeleteStoreImage } from "#/production/stores/delete-store-image.t
 import { createEditStoreImage } from "#/production/stores/edit-store-image.ts";
 import { createGetStoreImageLink } from "#/production/stores/get-store-image-link.ts";
 import { createGetStoreImageLinks } from "#/production/stores/get-store-image-links.ts";
+import { createRestoreStoreImage } from "#/production/stores/restore-store-image.ts";
+import { createRetireStoreImage } from "#/production/stores/retire-store-image.ts";
 import type { StoreImageStore } from "#/production/stores/store-image-store.ts";
 import { createUploadStoreImage } from "#/production/stores/upload-store-image.ts";
 import { createDeleteProduction } from "#/production-list/delete-production.ts";
@@ -205,7 +207,7 @@ export function createRoutes(
       stores,
     ),
     "DELETE /api/productions/{productionId}/roles/{roleId}": createRemoveRole(roles, stores),
-    "GET /api/stores/image-counts": createCountStoreImages(storeImages),
+    "GET /api/stores/image-counts": createCountStoreImages(storeImages, storeDescriptions),
     "GET /api/stores/{storeId}/image-links": createGetStoreImageLinks(
       storeImages,
       storeDescriptions,
@@ -214,6 +216,11 @@ export function createRoutes(
     "POST /api/stores/{storeId}/uploads": createUploadStoreImage(storeImages),
     "PUT /api/stores/{storeId}/images": createEditStoreImage(storeImages, storeDescriptions),
     "DELETE /api/stores/{storeId}/images": createDeleteStoreImage(storeImages, storeDescriptions),
+    "PUT /api/stores/{storeId}/retirements": createRetireStoreImage(storeImages, storeDescriptions),
+    "DELETE /api/stores/{storeId}/retirements": createRestoreStoreImage(
+      storeImages,
+      storeDescriptions,
+    ),
     ...createUsageRoutes(usage),
   };
 }

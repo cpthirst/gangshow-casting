@@ -10,25 +10,15 @@ import {
   UsageFeature,
 } from "@app/shared";
 import { sortAccounts } from "./accounts.ts";
+import { dayOf, UK_TIME_ZONE } from "./dates.ts";
 
 // How the Usage page reports what was recorded (services/usage.ts records it).
-
-// The team is in Chester: dates are as they were in the UK.
-const ukDay = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "Europe/London",
-});
-
-/** An ISO time as its UK date, such as "24 October 2026". */
-export const dayOf = (iso: string) => ukDay.format(new Date(iso));
 
 const ukClock = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",
   minute: "2-digit",
   hourCycle: "h23",
-  timeZone: "Europe/London",
+  timeZone: UK_TIME_ZONE,
 });
 
 /** An ISO time as its UK date and time, such as "24 October 2026 19:01". */

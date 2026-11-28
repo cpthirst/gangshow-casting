@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { json } from "@/app.fixture.ts";
 import type { ViewerActions, ViewerImage } from "@/composables/useImageViewer.ts";
 import { itemImageLinksPath } from "@/services/production.ts";
+import { thumbnailOf } from "./ImageGrid.fixture.ts";
 import ImageGrid from "./ImageGrid.vue";
 
 // The viewer is tested on its own: these check what the grid hands it.
@@ -60,15 +61,17 @@ const linkRequests = (fetch: ReturnType<typeof apiLinks>) =>
 const filesNamed = (...names: string[]): ItemFile[] => names.map((name) => ({ name, size: 10 }));
 
 async function openGrid(
-  images: (ItemFile & { description?: string })[],
+  images: (ItemFile & { description?: string; retired?: typeof RETIRED })[],
   {
     mayRemove = false,
     mayEdit = false,
+    mayRetire = false,
     deleting = false,
     links,
   }: {
     mayRemove?: boolean;
     mayEdit?: boolean;
+    mayRetire?: boolean;
     deleting?: boolean;
     links?: { name: string; url: string }[];
   } = {},
@@ -81,6 +84,7 @@ async function openGrid(
       ...(links && { givenLinks: links }),
       mayRemove,
       mayEdit,
+      mayRetire,
       deleting,
       problem: undefined,
     },
@@ -89,11 +93,10 @@ async function openGrid(
   return wrapper;
 }
 
-const thumbnail = (wrapper: VueWrapper, name: string) => {
-  const found = wrapper.findAll("[data-test=image]").find((each) => each.text() === name);
-  if (!found) throw new Error(`No thumbnail for ${name}`);
-  return found;
-};
+const RETIRED = { on: "2026-11-03", reason: "Leg snapped at the 2026 get-out" };
+const retiredFile = (name: string) => ({ name, size: 10, retired: RETIRED });
+
+const thumbnail = thumbnailOf;
 
 describe("The image grid", () => {
   it("shows each image in its square, named beneath it, in the order given", async () => {
@@ -405,12 +408,129 @@ describe("The image grid", () => {
     ]);
   });
 
-  it("puts the pencil first and the trash icon beside it, together, in a row's order", async () => {
+  it("puts the icons in a row above the square: the pencil, Retire, then the trash icon", async () => {
+    apiLinks(["backdrop.png"]);
+    const wrapper = await openGrid(filesNamed("backdrop.png"), {
+      mayEdit: true,
+      mayRetire: true,
+      mayRemove: true,
+    });
+
+    const tile = thumbnail(wrapper, "backdrop.png");
+    const icons = tile.findAll(".thumb-icons button");
+    expect(icons.map((icon) => icon.attributes("data-test"))).toEqual(["edit", "retire", "delete"]);
+    expect(tile.element.firstElementChild).toBe(tile.get(".thumb-icons").element);
+    expect(tile.get(".thumb-icons").element.closest(".thumb-square")).toBeNull();
+  });
+
+  it("has no icon row for someone who may change nothing", async () => {
+    apiLinks(["backdrop.png"]);
+    const wrapper = await openGrid(filesNamed("backdrop.png"));
+
+    expect(wrapper.find(".thumb-icons").exists()).toBe(false);
+  });
+
+  it("shows an image's description beneath its name, inside what opens it, and nothing for one without", async () => {
+    apiLinks(["backdrop.png", "set-plan.jpg"]);
+    const images = [{ name: "backdrop.png", size: 10, description: "Gold, fits a child's head" }];
+    const wrapper = await openGrid([...images, ...filesNamed("set-plan.jpg")]);
+
+    const description = thumbnail(wrapper, "backdrop.png").get(
+      ".thumb-open [data-test=description]",
+    );
+    expect(description.text()).toBe("Gold, fits a child's head");
+    expect(thumbnail(wrapper, "set-plan.jpg").find("[data-test=description]").exists()).toBe(false);
+  });
+
+  it("gives each image in store a Retire button named for it, outside what opens it, for someone who may retire it", async () => {
+    apiLinks(["backdrop.png", "set-plan.jpg"]);
+    const wrapper = await openGrid(filesNamed("backdrop.png", "set-plan.jpg"), {
+      mayRetire: true,
+    });
+
+    const retire = thumbnail(wrapper, "set-plan.jpg").get("[data-test=retire]");
+    expect(retire.attributes("aria-label")).toBe("Retire set-plan.jpg");
+    expect(retire.get("svg").classes()).toContain("fa-moon");
+    expect(retire.element.closest(".thumb-open")).toBeNull();
+
+    await retire.trigger("click");
+
+    expect(wrapper.emitted("retire")).toEqual([
+      [{ name: "set-plan.jpg", size: 10 }, retire.element],
+    ]);
+    expect(wrapper.emitted("choose")).toBeUndefined();
+  });
+
+  it("gives no Retire button, and the viewer no Retire or Restore, to someone who may not retire", async () => {
     apiLinks(["backdrop.png"]);
     const wrapper = await openGrid(filesNamed("backdrop.png"), { mayEdit: true, mayRemove: true });
 
-    const icons = thumbnail(wrapper, "backdrop.png").findAll(".thumb-icons button");
+    expect(wrapper.find("[data-test=retire]").exists()).toBe(false);
+    expect(viewer.actions.retire).toBeUndefined();
+    expect(viewer.actions.restore).toBeUndefined();
+  });
+
+  it("greys a retired image's square, marks it Retired, and keeps its pencil and trash icon but no Retire", async () => {
+    apiLinks(["throne.jpg"]);
+    const wrapper = await openGrid([retiredFile("throne.jpg")], {
+      mayEdit: true,
+      mayRetire: true,
+      mayRemove: true,
+    });
+
+    const tile = thumbnail(wrapper, "throne.jpg");
+    expect(tile.classes()).toContain("thumb-retired");
+    const mark = tile.get("[data-test=retired]");
+    expect(mark.text()).toBe("Retired");
+    expect(mark.classes()).toContain("pill");
+    // On its own line under the name, not beside it.
+    expect(tile.get("[data-test=name]").element.contains(mark.element)).toBe(false);
+    expect(mark.element.parentElement?.parentElement).toBe(tile.get(".thumb-open").element);
+    expect(tile.get(".thumb-open").attributes("aria-label")).toBe("View throne.jpg, retired");
+    const icons = tile.findAll(".thumb-icons button");
     expect(icons.map((icon) => icon.attributes("data-test"))).toEqual(["edit", "delete"]);
+  });
+
+  it("puts retired images after those in store, each in the order given, and so in the viewer", async () => {
+    apiLinks(["barrel.jpg", "crown.jpg", "throne.jpg"]);
+    const wrapper = await openGrid([
+      retiredFile("barrel.jpg"),
+      ...filesNamed("crown.jpg"),
+      retiredFile("throne.jpg"),
+    ]);
+
+    const names = wrapper.findAll("[data-test=name]").map((name) => name.text());
+    expect(names).toEqual(["crown.jpg", "barrel.jpg", "throne.jpg"]);
+
+    await thumbnail(wrapper, "throne.jpg").get(".thumb-open").trigger("click");
+    await flushPromises();
+    const [images, index] = viewer.open.mock.calls[0] ?? [];
+    expect(images?.map(({ name, retired }) => [name, retired])).toEqual([
+      ["crown.jpg", undefined],
+      ["barrel.jpg", RETIRED],
+      ["throne.jpg", RETIRED],
+    ]);
+    expect(index).toBe(2);
+  });
+
+  it("hands the viewer's Retire and Restore to the page, with the thumbnail's control to return to", async () => {
+    apiLinks(["crown.jpg", "throne.jpg"]);
+    const wrapper = await openGrid([...filesNamed("crown.jpg"), retiredFile("throne.jpg")], {
+      mayRetire: true,
+    });
+
+    viewer.actions.retire?.("crown.jpg");
+    viewer.actions.restore?.("throne.jpg");
+
+    expect(wrapper.emitted("retire")).toEqual([
+      [
+        { name: "crown.jpg", size: 10 },
+        thumbnail(wrapper, "crown.jpg").get("[data-test=retire]").element,
+      ],
+    ]);
+    expect(wrapper.emitted("restore")).toEqual([
+      [retiredFile("throne.jpg"), thumbnail(wrapper, "throne.jpg").get(".thumb-open").element],
+    ]);
   });
 
   it("holds the pencils while a delete is on its way", async () => {
