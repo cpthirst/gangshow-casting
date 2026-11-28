@@ -25,7 +25,8 @@ import RemoveFileButton from "./RemoveFileButton.vue";
 // FR15), are the page's to handle too. A stores image's description shows beneath its name and
 // in the viewer (stores FR17). A retired one is greyed, marked Retired, at the end of the grid,
 // with its info in the viewer, and retiring and restoring one are the page's to handle (FR29,
-// FR31, FR32). An item's images are never described or retired.
+// FR31, FR32). An item's images are never described or retired. A selectable grid, a store's,
+// has a checkbox over each photo, to remove many at once (FR35); an item's never does.
 
 type Image = Pick<ItemFile, "name"> & {
   description?: string | undefined;
@@ -52,7 +53,10 @@ const props = defineProps<{
   deleting: boolean;
   /** Why the last file chosen didn't open or download, which the viewer says while it's open. */
   problem: string | undefined;
+  /** A checkbox over each photo, ticking the names in `selected`. */
+  selectable?: boolean;
 }>();
+const selected = defineModel<readonly string[]>("selected", { default: () => [] });
 const emit = defineEmits<{
   choose: [image: Image];
   download: [image: Image];
@@ -73,6 +77,15 @@ const grid = useTemplateRef("grid");
 // In the grid's order: those in store, then the retired.
 const shown = computed(() => inStoreFirst(props.images));
 const imageNamed = (name: string) => props.images.find((image) => image.name === name);
+
+// The names ticked, in the grid's order.
+function tick(name: string, ticked: boolean) {
+  const after = new Set(selected.value);
+  if (ticked) after.add(name);
+  else after.delete(name);
+  selected.value = shown.value.map((image) => image.name).filter((each) => after.has(each));
+}
+const tickedOf = (event: Event) => event.target instanceof HTMLInputElement && event.target.checked;
 
 type HandedOver = "edit" | "retire" | "restore";
 
@@ -248,7 +261,7 @@ watch(
     <li
       v-for="image in shown"
       :key="image.name"
-      :class="{ 'thumb-retired': image.retired }"
+      :class="{ 'thumb-retired': image.retired, 'thumb-selected': selected.includes(image.name) }"
       data-test="image"
     >
       <!-- First, in a row of their own above the square, as a row's come first: beside what
@@ -282,33 +295,44 @@ watch(
           @remove="emit('remove', image, $event)"
         />
       </div>
-      <button
-        type="button"
-        class="thumb-open"
-        :aria-label="openLabel(image)"
-        @click="view(image)"
-      >
-        <span class="thumb-square">
-          <img
-            v-if="urlOf(image.name)"
-            :src="urlOf(image.name)"
-            alt=""
-            loading="lazy"
-            decoding="async"
-            @load="loaded.add(image.name)"
-            @error="failed(image.name, $event)"
+      <!-- The checkbox sits over the photo's corner, outside what opens it, and before it. -->
+      <div class="thumb-photo">
+        <label v-if="selectable" class="thumb-select">
+          <input
+            type="checkbox"
+            :aria-label="`Select ${image.name}`"
+            :checked="selected.includes(image.name)"
+            @change="tick(image.name, tickedOf($event))"
           />
-          <FontAwesomeIcon v-else-if="answered" :icon="icons.imageFile" class="file-icon" />
-        </span>
-        <span class="thumb-name" data-test="name">{{ image.name }}</span>
-        <!-- On a line of its own, so the name keeps the tile's whole width. -->
-        <span v-if="image.retired" class="thumb-retired-mark">
-          <span class="pill" data-test="retired">Retired</span>
-        </span>
-        <span v-if="image.description" class="thumb-description" data-test="description">{{
-          image.description
-        }}</span>
-      </button>
+        </label>
+        <button
+          type="button"
+          class="thumb-open"
+          :aria-label="openLabel(image)"
+          @click="view(image)"
+        >
+          <span class="thumb-square">
+            <img
+              v-if="urlOf(image.name)"
+              :src="urlOf(image.name)"
+              alt=""
+              loading="lazy"
+              decoding="async"
+              @load="loaded.add(image.name)"
+              @error="failed(image.name, $event)"
+            />
+            <FontAwesomeIcon v-else-if="answered" :icon="icons.imageFile" class="file-icon" />
+          </span>
+          <span class="thumb-name" data-test="name">{{ image.name }}</span>
+          <!-- On a line of its own, so the name keeps the tile's whole width. -->
+          <span v-if="image.retired" class="thumb-retired-mark">
+            <span class="pill" data-test="retired">Retired</span>
+          </span>
+          <span v-if="image.description" class="thumb-description" data-test="description">{{
+            image.description
+          }}</span>
+        </button>
+      </div>
     </li>
   </ul>
 </template>

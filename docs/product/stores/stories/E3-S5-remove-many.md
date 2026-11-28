@@ -2,7 +2,7 @@
 id: stores.E3.S5
 title: Remove many images from a store at once
 epic: E3
-status: ready
+status: done
 ---
 
 ## Story

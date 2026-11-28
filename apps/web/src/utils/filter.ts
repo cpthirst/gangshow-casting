@@ -14,7 +14,8 @@ export function textMatches(typed: string, ...texts: (string | undefined)[]) {
   return texts.some((text) => text !== undefined && plain(text).includes(query));
 }
 
-const counted = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
+/** "1 image", "2 images". */
+export const counted = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
 /** "56 cast members", or "12 of 56 cast members" while filtered. */
 export const matchesLabel = (shown: number, total: number, filtered: boolean, noun: string) =>

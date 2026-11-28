@@ -67,12 +67,14 @@ async function openGrid(
     mayEdit = false,
     mayRetire = false,
     deleting = false,
+    selectable = false,
     links,
   }: {
     mayRemove?: boolean;
     mayEdit?: boolean;
     mayRetire?: boolean;
     deleting?: boolean;
+    selectable?: boolean;
     links?: { name: string; url: string }[];
   } = {},
 ) {
@@ -87,6 +89,7 @@ async function openGrid(
       mayRetire,
       deleting,
       problem: undefined,
+      ...(selectable && { selectable }),
     },
   });
   await flushPromises();
@@ -538,5 +541,63 @@ describe("The image grid", () => {
     const wrapper = await openGrid(filesNamed("backdrop.png"), { mayEdit: true, deleting: true });
 
     expect(wrapper.get("[data-test=edit]").attributes("disabled")).toBeDefined();
+  });
+
+  it("gives each thumbnail a checkbox over its photo, named for its image, before what opens it, when it's selectable", async () => {
+    apiLinks(["backdrop.png", "set-plan.jpg"]);
+    const wrapper = await openGrid(filesNamed("backdrop.png", "set-plan.jpg"), {
+      selectable: true,
+    });
+
+    const tile = thumbnail(wrapper, "set-plan.jpg");
+    const box = tile.get<HTMLInputElement>("input[type=checkbox]");
+    expect(box.attributes("aria-label")).toBe("Select set-plan.jpg");
+    expect(box.element.checked).toBe(false);
+    expect(box.element.closest(".thumb-open, .thumb-icons")).toBeNull();
+    expect(box.element.compareDocumentPosition(tile.get(".thumb-open").element)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it("has no checkboxes unless it's selectable, as on an item's page", async () => {
+    apiLinks(["backdrop.png"]);
+    const wrapper = await openGrid(filesNamed("backdrop.png"), { mayRemove: true });
+
+    expect(wrapper.find("input[type=checkbox]").exists()).toBe(false);
+  });
+
+  it("hands the page the names ticked, in the grid's order, without opening the viewer", async () => {
+    apiLinks(["backdrop.png", "set-plan.jpg", "wings.webp"]);
+    const wrapper = await openGrid(filesNamed("backdrop.png", "set-plan.jpg", "wings.webp"), {
+      selectable: true,
+    });
+
+    await thumbnail(wrapper, "wings.webp").get("input[type=checkbox]").setValue(true);
+    await wrapper.setProps({ selected: ["wings.webp"] });
+    await thumbnail(wrapper, "backdrop.png").get("input[type=checkbox]").setValue(true);
+    await wrapper.setProps({ selected: ["backdrop.png", "wings.webp"] });
+    await thumbnail(wrapper, "wings.webp").get("input[type=checkbox]").setValue(false);
+
+    expect(wrapper.emitted("update:selected")).toEqual([
+      [["wings.webp"]],
+      [["backdrop.png", "wings.webp"]],
+      [["backdrop.png"]],
+    ]);
+    expect(viewer.open).not.toHaveBeenCalled();
+  });
+
+  it("ticks and marks the tiles of the names it's given as selected", async () => {
+    apiLinks(["backdrop.png", "set-plan.jpg"]);
+    const wrapper = await openGrid(filesNamed("backdrop.png", "set-plan.jpg"), {
+      selectable: true,
+    });
+
+    await wrapper.setProps({ selected: ["set-plan.jpg"] });
+
+    const ticked = (name: string) =>
+      thumbnail(wrapper, name).get<HTMLInputElement>("input[type=checkbox]").element.checked;
+    expect([ticked("backdrop.png"), ticked("set-plan.jpg")]).toEqual([false, true]);
+    expect(thumbnail(wrapper, "set-plan.jpg").classes()).toContain("thumb-selected");
+    expect(thumbnail(wrapper, "backdrop.png").classes()).not.toContain("thumb-selected");
   });
 });

@@ -4,7 +4,11 @@ import FilterBar from "./FilterBar.vue";
 
 enableAutoUnmount(afterEach);
 
-function mountBar(props: { filtered: boolean; shown?: number }, onClear = vi.fn()) {
+function mountBar(
+  props: { filtered: boolean; shown?: number },
+  onClear = vi.fn(),
+  actions?: string,
+) {
   return mount(FilterBar, {
     attachTo: document.body,
     props: {
@@ -18,6 +22,7 @@ function mountBar(props: { filtered: boolean; shown?: number }, onClear = vi.fn(
     },
     slots: {
       default: `<div class="field"><label for="f">Name</label><input id="f" type="search" /></div>`,
+      ...(actions && { actions }),
     },
   });
 }
@@ -59,5 +64,12 @@ describe("FilterBar", () => {
 
     expect(onClear).toHaveBeenCalledOnce();
     expect(document.activeElement).toBe(bar.get("input").element);
+  });
+
+  it("puts the page's own buttons after Clear, in the bar", () => {
+    const bar = mountBar({ filtered: false }, vi.fn(), `<button type="button">Remove</button>`);
+
+    const buttons = bar.get("form.filter-bar").findAll("button");
+    expect(buttons.map((button) => button.text())).toEqual(["Clear", "Remove"]);
   });
 });

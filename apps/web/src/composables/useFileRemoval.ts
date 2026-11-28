@@ -1,6 +1,7 @@
 import { nextTick, readonly, ref } from "vue";
 import { type FileOutcome, goneSinceLoaded } from "@/services/file-open.ts";
 import { apiFetch } from "@/services/sign-in.ts";
+import { counted } from "@/utils/filter.ts";
 import { controlOf, useConfirm } from "./useConfirm.ts";
 
 // Where focus goes once the last icon of its kind has gone: the upload button, or else the
@@ -41,7 +42,41 @@ export function useFileRemoval() {
     return { problem: `Couldn't remove ${name}. Try again.` };
   }
 
-  return { deleting: readonly(deleting), remove };
+  /** Removes several at once, from one question, each with the request a single removal
+   *  sends (stores FR35). `noun` is what they are, in the singular: "image". Those removed, or
+   *  found gone, go with one `drop`, focus moving as a single removal's would from the first's
+   *  trash icon, its `icon`; the rest stay. Undefined if they cancelled, or another removal
+   *  is on its way. */
+  async function removeMany(
+    files: readonly { name: string; path: string; icon: HTMLElement | undefined }[],
+    noun: string,
+    event: MouseEvent,
+    drop: (names: string[]) => void,
+  ): Promise<FileOutcome | undefined> {
+    if (deleting.value) return undefined;
+    const control = controlOf(event);
+    const question = `Remove ${counted(files.length, noun)}? This can't be undone.`;
+    const goAhead = `Remove ${files.length === 1 ? noun : `${noun}s`}`;
+    if (!(await askToConfirm(question, goAhead, control))) return undefined;
+    deleting.value = true;
+    const codes = await Promise.all(files.map((file) => sendDelete(file.path)));
+    deleting.value = false;
+    const gone = files.filter((_, at) => codes[at] === 404);
+    const failed = files.filter((_, at) => codes[at] !== 204 && codes[at] !== 404);
+    const dropped = files.filter((file) => !failed.includes(file));
+    if (dropped.length > 0) {
+      const names = dropped.map((file) => file.name);
+      await dropThenRefocus(dropped[0]?.icon, TRASH_ICONS, () => drop(names));
+    }
+    const problems = [
+      ...gone.map((file) => goneSinceLoaded(file.name).problem),
+      ...(failed.length > 0 ? [`Couldn't remove ${counted(failed.length, noun)}. Try again.`] : []),
+    ];
+    if (problems.length === 0) return {};
+    return { problem: problems.join(" "), ...(gone.length > 0 && { gone: true }) };
+  }
+
+  return { deleting: readonly(deleting), remove, removeMany };
 }
 
 const TRASH_ICONS = "[data-test=delete]";

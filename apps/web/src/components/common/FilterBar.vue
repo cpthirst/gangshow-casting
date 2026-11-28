@@ -3,7 +3,8 @@ import { useTemplateRef } from "vue";
 import { matchesLabel } from "@/utils/filter.ts";
 
 // A list's filters, laid out by the page in the slot, with a Clear button and a live count of
-// what they match.
+// what they match. The `actions` slot holds the page's own buttons for what's listed, after
+// Clear.
 
 defineProps<{
   /** What the filters search, for screen readers. */
@@ -33,6 +34,7 @@ function clear() {
     <button type="button" data-test="clear-filters" :disabled="!filtered" @click="clear">
       {{ clearLabel }}
     </button>
+    <slot name="actions" />
   </form>
   <!-- A live region, so screen readers hear the new count as the filters change. -->
   <p class="match-count" data-test="count" role="status">

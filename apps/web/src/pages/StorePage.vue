@@ -20,7 +20,7 @@ import {
 } from "@/services/production.ts";
 import { apiFetch, canChangeStore, sendJson } from "@/services/sign-in.ts";
 import { opensInBrowser, sortFiles } from "@/utils/file-display.ts";
-import { textMatches } from "@/utils/filter.ts";
+import { counted, textMatches } from "@/utils/filter.ts";
 import { storeImageEditFrom } from "@/utils/store-image-edit.ts";
 import { retirementFrom } from "@/utils/store-retirement.ts";
 
@@ -32,7 +32,8 @@ import { retirementFrom } from "@/utils/store-retirement.ts";
 // and retire them from a Retire button beside it, restoring them from the viewer's info
 // (FR4, FR12, FR15, FR16, FR19, FR29 to FR32). A search above the grid narrows it, and the
 // viewer, to the images whose name or description holds what's typed, retired ones included,
-// in the browser (FR33).
+// in the browser (FR33). Their checkboxes tick images to remove at once, from a Remove button
+// beside the search, keeping ticked only what the search shows (FR35).
 
 const props = defineProps<{ store: StoreId }>();
 
@@ -46,7 +47,9 @@ const title = computed(() => storeTitle(props.store));
 // Why the last image chosen in the viewer didn't open, download or delete, or the last upload
 // failed.
 const problem = ref<string>();
-const { deleting, remove: removeFile } = useFileRemoval();
+const { deleting, remove: removeFile, removeMany } = useFileRemoval();
+// The images ticked, in the grid's order, for this visit to this store only.
+const ticked = ref<string[]>([]);
 // The image whose dialog is open, editing or retiring it, and the button it was opened from,
 // which has focus again once it closes.
 const editing = shallowRef<{ dialog: "edit" | "retire"; image: Described; from: HTMLElement }>();
@@ -65,6 +68,13 @@ const found = computed(() =>
     ? state.value.links.filter((link) => textMatches(searched.value, link.name, link.description))
     : [],
 );
+// A search, or an image gone, unticks what's no longer shown.
+watch(found, (shown) => {
+  const names = new Set(shown.map((link) => link.name));
+  if (ticked.value.some((name) => !names.has(name))) {
+    ticked.value = ticked.value.filter((name) => names.has(name));
+  }
+});
 
 let loads = 0;
 
@@ -88,6 +98,7 @@ watch(
     problem.value = undefined;
     editing.value = undefined;
     searched.value = "";
+    ticked.value = [];
     void load();
   },
   { immediate: true },
@@ -108,16 +119,31 @@ async function choose({ name }: { name: string }, download = false) {
 // so, and the grid catches up with storage. A store switched to meanwhile isn't this one.
 async function remove({ name }: { name: string }, event: MouseEvent) {
   const store = props.store;
-  const removal = await removeFile(name, storeImagePath(store, name), event, drop(store, name));
+  const removal = await removeFile(name, storeImagePath(store, name), event, drop(store, [name]));
   if (!removal || props.store !== store) return;
   problem.value = removal.problem;
   if (removal.gone) await load();
 }
 
-// Takes an image off the grid, unless another store has been switched to since.
-const drop = (store: StoreId, name: string) => () => {
+// For everyone, for good (FR35): the ticked images, from one confirmation. Those that couldn't
+// be removed stay ticked; any deleted since the page loaded say so, and the grid catches up.
+async function removeTicked(event: MouseEvent) {
+  const store = props.store;
+  const files = ticked.value.map((name) => ({
+    name,
+    path: storeImagePath(store, name),
+    icon: controlOf(name, "[data-test=delete]") ?? undefined,
+  }));
+  const removal = await removeMany(files, "image", event, (names) => drop(store, names)());
+  if (!removal || props.store !== store) return;
+  problem.value = removal.problem;
+  if (removal.gone) await load();
+}
+
+// Takes images off the grid, unless another store has been switched to since.
+const drop = (store: StoreId, names: readonly string[]) => () => {
   if (props.store !== store || state.value.status !== "loaded") return;
-  state.value.links = state.value.links.filter((link) => link.name !== name);
+  state.value.links = state.value.links.filter((link) => !names.includes(link.name));
 };
 
 function startEditing(dialog: "edit" | "retire", image: Described, from: HTMLElement) {
@@ -180,7 +206,7 @@ async function saveFromDialog(
 // says so, and the grid catches up, focus going to the same kind of button nearby.
 async function goneWhileEditing(store: StoreId, name: string) {
   const opener = editing.value?.dialog === "retire" ? ".thumb-retire" : ".thumb-edit";
-  await dropThenRefocus(await stopEditing(), opener, drop(store, name));
+  await dropThenRefocus(await stopEditing(), opener, drop(store, [name]));
   problem.value = goneSinceLoaded(name).problem;
   await load();
 }
@@ -312,6 +338,17 @@ function controlOf(name: string, selector: string) {
             type="search"
           />
         </div>
+        <template #actions>
+          <button
+            v-if="ticked.length > 0"
+            type="button"
+            data-test="remove-selected"
+            :disabled="deleting"
+            @click="removeTicked"
+          >
+            Remove {{ counted(ticked.length, "image") }}
+          </button>
+        </template>
       </FilterBar>
       <p v-if="found.length === 0" data-test="no-matches">No images match this search.</p>
       <ImageGrid
@@ -326,6 +363,8 @@ function controlOf(name: string, selector: string) {
         :may-retire="canChangeStore(store)"
         :deleting="deleting"
         :problem="problem"
+        :selectable="canChangeStore(store)"
+        v-model:selected="ticked"
         @choose="choose($event)"
         @download="choose($event, true)"
         @remove="remove"

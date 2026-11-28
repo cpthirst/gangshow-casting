@@ -1671,6 +1671,37 @@ main a {
   margin: 0;
 }
 
+/* Holds a store's checkbox over the photo's top-left corner (stores FR35). */
+.thumb-photo {
+  position: relative;
+}
+
+/* The size of the app's other checkboxes, on a white backing so it shows on any photo. */
+.thumb-select {
+  position: absolute;
+  top: 0.25rem;
+  left: 0.25rem;
+  z-index: 1;
+  display: flex;
+  padding: 0.375rem;
+  border-radius: 0.25rem;
+  background: var(--white);
+  cursor: pointer;
+}
+
+.thumb-select input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  cursor: pointer;
+}
+
+/* A ticked tile is outlined too, so it's clear at a glance. */
+.thumb-selected .thumb-square {
+  outline: 3px solid var(--red-deep);
+  outline-offset: -3px;
+}
+
 /* Choosing the image opens it, as choosing a file's row does. */
 .thumb-open {
   display: flex;
