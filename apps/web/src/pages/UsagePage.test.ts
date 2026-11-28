@@ -166,19 +166,20 @@ describe("Usage page", () => {
     ]);
   });
 
-  it("names visits to Production's Overview as Production overview, apart from Casting's", async () => {
+  it("names visits to Production's and Stores' Overviews by their section, apart from Casting's", async () => {
     serve({
       recordedSince: "2026-10-01T18:00:00.000Z",
       features: [
         { feature: "casting-overview", uses: 2, people: 1 },
         { feature: "production-overview", uses: 3, people: 1 },
+        { feature: "stores-overview", uses: 4, people: 1 },
       ],
       people: [
         {
           username: "robin",
           sessions: 1,
           lastSession: "2026-10-20T18:00:00.000Z",
-          uses: { "production-overview": 3, "casting-overview": 2 },
+          uses: { "production-overview": 3, "casting-overview": 2, "stores-overview": 4 },
         },
       ],
     });
@@ -189,11 +190,12 @@ describe("Usage page", () => {
       "robin",
       "1",
       "20 October 2026",
-      ["Overview 2", "Production overview 3"],
+      ["Overview 2", "Production overview 3", "Stores overview 4"],
     ]);
     expect(totals(wrapper)).toEqual([
       ["Overview", "2", "1"],
       ["Production overview", "3", "1"],
+      ["Stores overview", "4", "1"],
     ]);
     expect(wrapper.text()).not.toMatch(/Stage|Tech|Wardrobe|Costume/);
   });

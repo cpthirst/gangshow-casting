@@ -64,6 +64,7 @@ describe("the menu's pages", () => {
       "casting-items",
       "production-overview",
       "cast-flow",
+      "stores-overview",
       "scenery-stores",
       "props-stores",
       "wardrobe-stores",

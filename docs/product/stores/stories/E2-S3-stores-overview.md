@@ -2,7 +2,7 @@
 id: stores.E2.S3
 title: See every store on one overview
 epic: E2
-status: ready
+status: done
 ---
 
 ## Story

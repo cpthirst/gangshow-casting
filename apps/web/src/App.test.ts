@@ -66,6 +66,7 @@ describe("App shell", () => {
       "Items",
       "Overview",
       "Cast flow",
+      "Overview",
       "Scenery",
       "Props",
       "Wardrobe",

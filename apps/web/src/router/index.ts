@@ -18,6 +18,7 @@ import RunningOrderPage from "@/pages/RunningOrderPage.vue";
 import SceneryItemPage from "@/pages/SceneryItemPage.vue";
 import SfxItemPage from "@/pages/SfxItemPage.vue";
 import StorePage from "@/pages/StorePage.vue";
+import StoresOverviewPage from "@/pages/StoresOverviewPage.vue";
 import UsagePage from "@/pages/UsagePage.vue";
 import WardrobeItemPage from "@/pages/WardrobeItemPage.vue";
 import WelcomePage from "@/pages/WelcomePage.vue";
@@ -139,17 +140,27 @@ export const menuPages: (MenuPage | MenuGroup)[] = [
   {
     name: "stores",
     title: "Stores",
-    pages: storeIds.map((store) => ({
-      path: `/stores/${store}`,
-      name: storePageName(store),
-      component: StorePage,
-      props: { store },
-      meta: {
-        title: departments[store].name,
-        usageTitle: storeTitle(store),
-        acrossProductions: true,
+    pages: [
+      {
+        path: "/stores/overview",
+        name: "stores-overview",
+        component: StoresOverviewPage,
+        meta: { title: "Overview", usageTitle: "Stores overview", acrossProductions: true },
       },
-    })),
+      ...storeIds.map(
+        (store): MenuPage => ({
+          path: `/stores/${store}`,
+          name: storePageName(store),
+          component: StorePage,
+          props: { store },
+          meta: {
+            title: departments[store].name,
+            usageTitle: storeTitle(store),
+            acrossProductions: true,
+          },
+        }),
+      ),
+    ],
   },
   {
     name: "admin",

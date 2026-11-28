@@ -159,6 +159,9 @@ const fileLinkQuery = (name: string, download: boolean): Record<string, string> 
     ? ({ name, download: "true" } satisfies ItemFileLinkQuery)
     : ({ name } satisfies ItemFileLinkQuery);
 
+/** How many images each store holds, from one request. */
+export const storeImageCountsPath = "/api/stores/image-counts";
+
 /** A short-lived link to each of a store's images, from one request; no production's
  *  (ADR 0043). */
 export const storeImageLinksPath = (store: StoreId) => `/api/stores/${store}/image-links`;
