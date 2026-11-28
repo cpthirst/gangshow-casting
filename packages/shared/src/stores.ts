@@ -8,6 +8,7 @@ import {
   STAGE_GROUP,
   WARDROBE_GROUP,
 } from "./api-routes.ts";
+import { UploadedFileName } from "./file-name.ts";
 
 /**
  * The show's stores: what a Production department keeps from one show to the next, outside
@@ -78,12 +79,15 @@ export const StoreDescriptions = z.partialRecord(
 );
 export type StoreDescriptions = z.infer<typeof StoreDescriptions>;
 
-/** PUT /api/stores/{storeId}/images?name=…: the image's description, trimmed before its length
- *  is checked, as notes are; "" clears it (stores FR15). */
-export const DescribeStoreImageRequest = z.strictObject({
+/** PUT /api/stores/{storeId}/images?name=…: the image's name, which renames it if it differs,
+ *  keeping its extension (stores FR16), and its description, trimmed before its length is
+ *  checked, as notes are; "" clears it (FR15). Both save together, so a refused name changes
+ *  neither. */
+export const EditStoreImageRequest = z.strictObject({
+  name: UploadedFileName,
   description: z.string().trim().max(MAX_DESCRIPTION_LENGTH),
 });
-export type DescribeStoreImageRequest = z.infer<typeof DescribeStoreImageRequest>;
+export type EditStoreImageRequest = z.infer<typeof EditStoreImageRequest>;
 
 /** The stores' folder in file storage, beside the productions', whose folders are their
  *  years, so no production's clean-up reaches it (ADR 0036, ADR 0043). */

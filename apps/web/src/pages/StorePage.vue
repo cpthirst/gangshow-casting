@@ -1,12 +1,5 @@
 <script setup lang="ts">
-import {
-  DescribeStoreImageRequest,
-  departments,
-  ItemImageLinks,
-  type StoreId,
-  stores,
-  storeTitle,
-} from "@app/shared";
+import { departments, ItemImageLinks, type StoreId, stores, storeTitle } from "@app/shared";
 import { computed, nextTick, ref, shallowRef, watch } from "vue";
 import FileUpload from "@/components/production/FileUpload.vue";
 import ImageGrid from "@/components/production/ImageGrid.vue";
@@ -14,7 +7,7 @@ import StoreImageDialog from "@/components/production/StoreImageDialog.vue";
 import { dropThenRefocus, useFileRemoval } from "@/composables/useFileRemoval.ts";
 import { showPageTitle } from "@/router/index.ts";
 import { goneSinceLoaded, openOrDownload } from "@/services/file-open.ts";
-import { loadData } from "@/services/load-data.ts";
+import { loadData, refusalMessage } from "@/services/load-data.ts";
 import {
   storeImageLinkPath,
   storeImageLinksPath,
@@ -23,13 +16,14 @@ import {
 } from "@/services/production.ts";
 import { canChangeStore, sendJson } from "@/services/sign-in.ts";
 import { opensInBrowser, sortFiles } from "@/utils/file-display.ts";
+import { storeImageEditFrom } from "@/utils/store-image-edit.ts";
 
 // One of the show's stores, from the shared list (stores FR3): its images in the gallery's
 // grid and viewer, from one request for their links (FR6), whichever production is open, as
 // stores belong to none (FR2, ADR 0043). Those who may change the store add images through the
 // shared upload area, which takes only images here, remove them with the trash icon an item's
-// thumbnails have, and describe them from a pencil on each thumbnail and in the viewer (FR4,
-// FR12, FR15, FR19).
+// thumbnails have, and rename and describe them from a pencil on each thumbnail and in the
+// viewer (FR4, FR12, FR15, FR16, FR19).
 
 const props = defineProps<{ store: StoreId }>();
 
@@ -46,6 +40,7 @@ const { deleting, remove: removeFile } = useFileRemoval();
 // The image whose dialog is open, and its pencil, which has focus again once it closes.
 const editing = shallowRef<{ image: Described; from: HTMLElement }>();
 const saving = ref(false);
+const nameError = ref("");
 const editError = ref("");
 
 let loads = 0;
@@ -102,6 +97,7 @@ const drop = (store: StoreId, name: string) => () => {
 };
 
 function startEditing(image: Described, from: HTMLElement) {
+  nameError.value = "";
   editError.value = "";
   editing.value = { image, from };
 }
@@ -123,17 +119,21 @@ function describedAs(link: Links[number], description: string) {
   return description ? { ...undescribed, description } : undescribed;
 }
 
-// For everyone (FR15), "" clearing it. An image deleted since the page loaded says so, and
-// the grid catches up with storage. A store switched to meanwhile isn't this one.
-async function describe(typed: string) {
+// For everyone (FR15, FR16), "" clearing the description. A new name renames the image, and
+// the grid catches up with storage, which links it under its new name; a name already in the
+// store is refused on its field. An image deleted or renamed since the page loaded says so,
+// and the grid catches up. A store switched to meanwhile isn't this one.
+async function save(typedName: string, typedDescription: string) {
   const store = props.store;
   const name = editing.value?.image.name;
   if (name === undefined) return;
-  // Trimmed as the API keeps it.
-  const { description } = DescribeStoreImageRequest.parse({ description: typed });
+  const edit = storeImageEditFrom(name, typedName, typedDescription);
+  nameError.value = edit.ok ? "" : edit.nameError;
+  if (!edit.ok) return;
+  const { request } = edit;
   saving.value = true;
   try {
-    const res = await sendJson(storeImagePath(store, name), "PUT", { description });
+    const res = await sendJson(storeImagePath(store, name), "PUT", request);
     if (props.store !== store) return;
     if (res.status === 404) {
       await dropThenRefocus(await stopEditing(), ".thumb-edit", drop(store, name));
@@ -141,19 +141,37 @@ async function describe(typed: string) {
       await load();
       return;
     }
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    if (state.value.status === "loaded") {
-      state.value.links = state.value.links.map((link) =>
-        link.name === name ? describedAs(link, description) : link,
-      );
+    const refusal = res.status === 409 ? await refusalMessage(res) : undefined;
+    if (refusal) {
+      nameError.value = refusal;
+      return;
     }
-    await finishEditing();
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (request.name === name) {
+      if (state.value.status === "loaded") {
+        state.value.links = state.value.links.map((link) =>
+          link.name === name ? describedAs(link, request.description) : link,
+        );
+      }
+      await finishEditing();
+      return;
+    }
+    await stopEditing();
+    await load();
+    await nextTick();
+    pencilFor(request.name)?.focus();
   } catch {
-    editError.value = "Couldn't save the description. Try again.";
+    editError.value = "Couldn't save the changes. Try again.";
   } finally {
     saving.value = false;
   }
 }
+
+// An image's pencil on its thumbnail, as named for it.
+const pencilFor = (name: string) =>
+  [...document.querySelectorAll<HTMLElement>("main .thumb-edit")].find(
+    (pencil) => pencil.getAttribute("aria-label") === `Edit ${name}`,
+  );
 </script>
 
 <template>
@@ -196,8 +214,9 @@ async function describe(typed: string) {
       :name="editing.image.name"
       :description="editing.image.description ?? ''"
       :saving="saving"
+      :name-error="nameError"
       :error="editError"
-      @save="describe"
+      @save="save"
       @cancel="finishEditing"
     />
   </template>

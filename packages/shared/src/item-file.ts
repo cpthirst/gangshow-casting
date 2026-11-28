@@ -1,10 +1,7 @@
 import { z } from "zod";
 import type { DepartmentId } from "./api-routes.ts";
+import { fileTypeOf, ItemFileName, UploadedFileName } from "./file-name.ts";
 import { StoreImageDescription } from "./stores.ts";
-
-// A slash or backslash would reach into another folder; control characters can hide that.
-const isUnsafe = (char: string) =>
-  char === "/" || char === "\\" || char.charCodeAt(0) < 32 || char === "\u007f";
 
 /**
  * The Production departments that keep files per item, each in its own folder,
@@ -17,17 +14,6 @@ export type FileDepartment = (typeof fileDepartments)[number];
 /** An id, such as an item's, that can safely name a folder or part of a key: letters, digits,
  *  - and _ only, as the API's ids are. */
 export const FolderId = z.string().regex(/^[\w-]{1,40}$/);
-
-/**
- * A scenery file's name: the last part of its key in file storage, after
- * `<production>/<item id>/scenery/` (ADR 0030), and an SFX or Wardrobe file's, after `…/sfx/` or `…/wardrobe/`. It can't
- * reach outside its item's folder.
- */
-export const ItemFileName = z
-  .string()
-  .min(1)
-  .max(255)
-  .refine((name) => name !== "." && name !== ".." && ![...name].some(isUnsafe));
 
 export const ItemFile = z.strictObject({
   name: ItemFileName,
@@ -87,9 +73,7 @@ export const MAX_ITEM_FILE_BYTES = 100_000_000;
 /** POST /api/productions/{productionId}/items/{itemId}/scenery-uploads: what's about to be
  *  uploaded. A name already on the item is refused unless replace is true (FR9). */
 export const ItemFileUploadRequest = z.strictObject({
-  // S3 swaps "${filename}" in an upload form's key for the name the browser sends, so a name
-  // holding it could land at a key the API never checked.
-  name: ItemFileName.refine((name) => !name.includes("${")),
+  name: UploadedFileName,
   /** In bytes. */
   size: z.number().int().min(0).max(MAX_ITEM_FILE_BYTES),
   replace: z.boolean().optional(),
@@ -102,13 +86,6 @@ export const ItemFileUpload = z.strictObject({
   url: ItemFileLink.shape.url,
   fields: z.record(z.string(), z.string()),
 });
-
-/** A file's type, from its name's extension in capitals ("PDF"); undefined if it has none. */
-export function fileTypeOf(name: string) {
-  const dot = name.lastIndexOf(".");
-  if (dot <= 0 || dot === name.length - 1) return undefined;
-  return name.slice(dot + 1).toUpperCase();
-}
 
 // Types the browser shows itself and that can't run script: never HTML, SVG or XML.
 const browserTypes = new Map([

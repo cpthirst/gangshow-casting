@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { ItemImageLinks } from "@app/shared";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createDeleteStoreImage } from "./delete-store-image.ts";
-import { createDescribeStoreImage } from "./describe-store-image.ts";
+import { createEditStoreImage } from "./edit-store-image.ts";
+import { createGetStoreImageLink } from "./get-store-image-link.ts";
 import { createGetStoreImageLinks } from "./get-store-image-links.ts";
 import { inMemoryStoreDescriptionStore } from "./store-description-store.ts";
 import { putStoreImages } from "./store-image.fixture.ts";
@@ -22,14 +23,26 @@ afterEach(async () => {
 function aStore() {
   const images = folderStoreImageStore(folder);
   const descriptions = inMemoryStoreDescriptionStore();
-  const describeImage = createDescribeStoreImage(images, descriptions);
+  const editImage = createEditStoreImage(images, descriptions);
+  const edit = (name: string, body: unknown, store = "wardrobe") =>
+    editImage({
+      pathParameters: { storeId: store },
+      queryStringParameters: { name },
+      body: JSON.stringify(body),
+    });
   return {
-    describeImage: (name: string, body: unknown, store = "wardrobe") =>
-      describeImage({
-        pathParameters: { storeId: store },
-        queryStringParameters: { name },
-        body: JSON.stringify(body),
-      }),
+    edit,
+    /** Saves the dialog with the image's name as it is. */
+    describeImage: (name: string, body: { description: unknown }, store = "wardrobe") =>
+      edit(name, { name, ...body }, store),
+    rename: (name: string, to: string, description = "") => edit(name, { name: to, description }),
+    linkTo: async (name: string) =>
+      (
+        await createGetStoreImageLink(images)({
+          pathParameters: { storeId: "wardrobe" },
+          queryStringParameters: { name },
+        })
+      ).statusCode,
     remove: (name: string) =>
       createDeleteStoreImage(
         images,
@@ -46,7 +59,7 @@ function aStore() {
   };
 }
 
-describe("describing a store's image", () => {
+describe("editing a store's image", () => {
   it("keeps the description, trimmed, giving it with the image's link", async () => {
     const store = aStore();
 
@@ -79,12 +92,15 @@ describe("describing a store's image", () => {
     expect((await store.described())["crown.jpg"]).toBe("Gold, fits a child's head");
   });
 
-  it.each([{}, { description: 3 }, { description: "Gold", name: "tiara.jpg" }])(
-    "refuses the body %j, which isn't a description",
-    async (body) => {
-      expect((await aStore().describeImage("crown.jpg", body)).statusCode).toBe(400);
-    },
-  );
+  it.each([
+    {},
+    { name: "crown.jpg" },
+    { name: "crown.jpg", description: 3 },
+    { description: "Gold" },
+    { name: "crown.jpg", description: "Gold", retired: true },
+  ])("refuses the body %j, which isn't a name and description", async (body) => {
+    expect((await aStore().edit("crown.jpg", body)).statusCode).toBe(400);
+  });
 
   it("answers 400 for a name that could reach another folder", async () => {
     const res = await aStore().describeImage("../props/crown.png", { description: "Gold" });
@@ -121,5 +137,69 @@ describe("describing a store's image", () => {
     await putStoreImages(folder, "wardrobe", "crown.jpg");
 
     expect((await store.described())["crown.jpg"]).toBeUndefined();
+  });
+
+  it("renames the image, which opens under its new name and no longer its old", async () => {
+    const store = aStore();
+
+    expect((await store.rename("crown.jpg", "gold-crown.jpg")).statusCode).toBe(204);
+
+    expect(Object.keys(await store.described())).toEqual(["cloak.jpg", "gold-crown.jpg"]);
+    expect(await store.linkTo("gold-crown.jpg")).toBe(200);
+    expect(await store.linkTo("crown.jpg")).toBe(404);
+  });
+
+  it("keeps the description, as saved with the new name, under it", async () => {
+    const store = aStore();
+    await store.describeImage("crown.jpg", { description: "Gold, fits a child's head" });
+
+    await store.rename("crown.jpg", "gold-crown.jpg", "Gold, fits a child's head");
+    await putStoreImages(folder, "wardrobe", "crown.jpg");
+
+    expect(await store.described()).toEqual({
+      "cloak.jpg": undefined,
+      "crown.jpg": undefined,
+      "gold-crown.jpg": "Gold, fits a child's head",
+    });
+  });
+
+  it("answers 400 for a new name with another extension, changing nothing", async () => {
+    const store = aStore();
+
+    expect((await store.rename("crown.jpg", "crown.png")).statusCode).toBe(400);
+    expect((await store.rename("crown.jpg", "crown")).statusCode).toBe(400);
+    expect(Object.keys(await store.described())).toEqual(["cloak.jpg", "crown.jpg"]);
+  });
+
+  it("answers 400 for a new name that could reach another folder, changing nothing", async () => {
+    const store = aStore();
+    await store.describeImage("crown.jpg", { description: "Gold" });
+
+    const res = await store.rename("crown.jpg", "../other/x.jpg", "Silver");
+
+    expect(res.statusCode).toBe(400);
+    expect(await store.described()).toEqual({ "cloak.jpg": undefined, "crown.jpg": "Gold" });
+  });
+
+  it("refuses a name another image has, saying so and changing neither", async () => {
+    const store = aStore();
+    await store.describeImage("crown.jpg", { description: "Gold" });
+    await store.describeImage("cloak.jpg", { description: "Red velvet" });
+
+    const res = await store.rename("crown.jpg", "cloak.jpg", "Silver");
+
+    expect(res.statusCode).toBe(409);
+    expect(JSON.parse(res.body ?? "")).toEqual({ message: "cloak.jpg is already in the store." });
+    expect(await store.described()).toEqual({ "cloak.jpg": "Red velvet", "crown.jpg": "Gold" });
+  });
+
+  it("answers 404 for an image renamed or removed since the page loaded", async () => {
+    const store = aStore();
+    await store.rename("crown.jpg", "gold-crown.jpg");
+
+    const res = await store.rename("crown.jpg", "tiara.jpg", "Gold");
+
+    expect(res.statusCode).toBe(404);
+    expect(Object.keys(await store.described())).toEqual(["cloak.jpg", "gold-crown.jpg"]);
   });
 });

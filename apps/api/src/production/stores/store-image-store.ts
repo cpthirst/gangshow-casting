@@ -5,6 +5,7 @@ import {
   localHas,
   localLinkTo,
   localRemove,
+  localRename,
   localUploadTo,
 } from "#/production/item-files/item-file-store.ts";
 
@@ -31,6 +32,9 @@ export interface StoreImageStore {
   /** Deletes one of the store's files for good, or says it's "gone" if it isn't there. The
    *  name is a valid ItemFileName. */
   remove(store: StoreId, name: string): Promise<"removed" | "gone">;
+  /** Moves one of the store's files to a new name (stores FR16): "taken" if the store has a
+   *  file of that name, "gone" if the file isn't there. The names are valid ItemFileNames. */
+  rename(store: StoreId, from: string, to: string): Promise<"renamed" | "taken" | "gone">;
 }
 
 /** The stores' images in a local folder laid out as the bucket is, for pnpm dev, the demo and
@@ -41,4 +45,5 @@ export const folderStoreImageStore = (folder: string): StoreImageStore => ({
   linkTo: (store, name, options) => localLinkTo(folder, storeFolderOf(store), name, options),
   uploadTo: (store, name, options) => localUploadTo(folder, storeFolderOf(store), name, options),
   remove: (store, name) => localRemove(folder, storeFolderOf(store), name),
+  rename: (store, from, to) => localRename(folder, storeFolderOf(store), from, to),
 });

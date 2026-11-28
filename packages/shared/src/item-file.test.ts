@@ -3,13 +3,11 @@ import {
   browserTypeOf,
   FolderId,
   fileDepartments,
-  fileTypeOf,
   galleryImageExtensions,
   ItemFileCounts,
   ItemFileLink,
   ItemFileLinkQuery,
   ItemFileList,
-  ItemFileName,
   ItemFileUpload,
   ItemFileUploadRequest,
   ItemImageLinks,
@@ -30,29 +28,6 @@ describe("FolderId", () => {
     ["a space", "pirate sketch"],
   ])("refuses %s", (_, id) => {
     expect(FolderId.safeParse(id).success).toBe(false);
-  });
-});
-
-describe("ItemFileName", () => {
-  it.each(["set-plan.pdf", "Backdrop v2 (final).png", "<b>plan.pdf", "x".repeat(255)])(
-    "accepts %s",
-    (name) => {
-      expect(ItemFileName.safeParse(name).success).toBe(true);
-    },
-  );
-
-  it.each([
-    ["an empty name", ""],
-    ["a name over 255 characters", "x".repeat(256)],
-    ["a slash", "plans/set-plan.pdf"],
-    ["a closing tag's slash", "<b>plan</b>.pdf"],
-    ["a backslash", "plans\\set-plan.pdf"],
-    ["a control character", "set\nplan.pdf"],
-    ["a delete character", "set\u007fplan.pdf"],
-    ["the folder itself", "."],
-    ["the folder above", ".."],
-  ])("refuses %s, which could reach outside the item's folder", (_, name) => {
-    expect(ItemFileName.safeParse(name).success).toBe(false);
   });
 });
 
@@ -237,19 +212,5 @@ describe("galleryImageExtensions", () => {
   it("names every extension the gallery counts as an image, for a file picker", () => {
     expect(galleryImageExtensions).toEqual([".jpg", ".jpeg", ".png", ".gif", ".webp"]);
     expect(galleryImageExtensions.every((extension) => isGalleryImage(`a${extension}`))).toBe(true);
-  });
-});
-
-describe("fileTypeOf", () => {
-  it.each([
-    ["set-plan.pdf", "PDF"],
-    ["build-list.xlsx", "XLSX"],
-    ["Backdrop v2.final.png", "PNG"],
-  ])("names %s's type %s, from its extension", (name, type) => {
-    expect(fileTypeOf(name)).toBe(type);
-  });
-
-  it.each(["notes", ".hidden", "trailing."])("gives %s no type", (name) => {
-    expect(fileTypeOf(name)).toBeUndefined();
   });
 });

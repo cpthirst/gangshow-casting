@@ -1098,6 +1098,18 @@ main a {
   font: inherit;
 }
 
+/* A field with a fixed ending beside it, such as the extension a stores image's name keeps. */
+.input-suffix {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.input-suffix input {
+  flex: 1;
+  min-width: 0;
+}
+
 .form [aria-invalid="true"] {
   border: 2px solid var(--red-darker);
 }

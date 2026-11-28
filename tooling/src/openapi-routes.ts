@@ -16,9 +16,9 @@ import {
   CostumeList,
   CreatedAccount,
   type DepartmentId,
-  DescribeStoreImageRequest,
   departmentIds,
   departments,
+  EditStoreImageRequest,
   FolderId,
   HealthResponse,
   ItemFileCounts,
@@ -563,16 +563,18 @@ export const routeDocs: Record<RouteKey, RouteDoc> = {
   },
   "PUT /api/stores/{storeId}/images": {
     tag: "Stores",
-    summary: "Describe one of a store's images",
-    description: "Replaces the image's description, trimmed; an empty one clears it.",
-    query: fileName("The image to describe."),
-    request: DescribeStoreImageRequest,
-    success: noContent("Described."),
+    summary: "Rename or describe one of a store's images",
+    description:
+      "Saves the image's name and description together. A new name renames the image, keeping its extension, and its description goes with it. The description is trimmed; an empty one clears it.",
+    query: fileName("The image to edit."),
+    request: EditStoreImageRequest,
+    success: noContent("Saved."),
     refusals: {
       "400": plain(
-        "The name isn't one a file can have, or the description is over 300 characters.",
+        "A name isn't one a file can have, the new name has another extension, or the description is over 300 characters.",
       ),
       "404": plain("The department has no store, or the image isn't there."),
+      "409": { description: "The store has an image of the new name.", body: Message },
     },
   },
   "DELETE /api/stores/{storeId}/images": {

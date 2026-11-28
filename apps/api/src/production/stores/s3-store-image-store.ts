@@ -5,6 +5,7 @@ import {
   s3Has,
   s3LinkTo,
   s3Remove,
+  s3Rename,
   s3UploadTo,
 } from "#/production/item-files/s3-item-file-store.ts";
 import type { StoreImageStore } from "./store-image-store.ts";
@@ -17,4 +18,5 @@ export const s3StoreImageStore = (s3: S3Client, bucket: string): StoreImageStore
     s3LinkTo(s3, bucket, storeFolderOf(store), name, store, options),
   uploadTo: (store, name, options) => s3UploadTo(s3, bucket, storeFolderOf(store), name, options),
   remove: (store, name) => s3Remove(s3, bucket, storeFolderOf(store), name),
+  rename: (store, from, to) => s3Rename(s3, bucket, storeFolderOf(store), from, to),
 });

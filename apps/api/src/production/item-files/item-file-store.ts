@@ -1,4 +1,4 @@
-import { readdir, rm, stat } from "node:fs/promises";
+import { readdir, rename, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { type FileDepartment, type ItemFile, ItemFileName, type ItemFileUpload } from "@app/shared";
 import { folderIdOf } from "#/http/params.ts";
@@ -139,6 +139,20 @@ export async function localRemove(folder: string, place: string, name: string) {
   // Gone meanwhile, if deleted in another browser at the same moment: removed all the same.
   await rm(file, { force: true });
   return "removed";
+}
+
+/** Moves the file of that name in a place in the local folder to a new name: "taken" if the
+ *  place has a file of the new name, "gone" if the file isn't there. The names are valid
+ *  ItemFileNames. */
+export async function localRename(folder: string, place: string, from: string, to: string) {
+  // Compared exactly, as the bucket does, so a change of case alone is a rename. On a Mac or
+  // Windows folder, which ignores case, a name differing only in case from another image
+  // overwrites it: dev and demo only.
+  const names = new Set((await localFilesIn(folder, place)).map((file) => file.name));
+  if (names.has(to)) return "taken";
+  if (!names.has(from)) return "gone";
+  await rename(join(folder, place, from), join(folder, place, to));
+  return "renamed";
 }
 
 /** The department's files in a local folder laid out as the bucket is, for pnpm dev, the demo

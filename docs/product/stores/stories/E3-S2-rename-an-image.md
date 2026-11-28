@@ -2,7 +2,7 @@
 id: stores.E3.S2
 title: Rename a stores image
 epic: E3
-status: ready
+status: done
 ---
 
 ## Story

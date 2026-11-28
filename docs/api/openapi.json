@@ -3912,8 +3912,8 @@
         "tags": [
           "Stores"
         ],
-        "summary": "Describe one of a store's images",
-        "description": "**Needs:** admins, or any of the store's own permissions: stage for scenery; stage for props; wardrobe for wardrobe. Replaces the image's description, trimmed; an empty one clears it.",
+        "summary": "Rename or describe one of a store's images",
+        "description": "**Needs:** admins, or any of the store's own permissions: stage for scenery; stage for props; wardrobe for wardrobe. Saves the image's name and description together. A new name renames the image, keeping its extension, and its description goes with it. The description is trimmed; an empty one clears it.",
         "x-permission": {
           "who": "admins, or any of the store's own permissions",
           "byStore": {
@@ -3946,7 +3946,7 @@
             "name": "name",
             "in": "query",
             "required": true,
-            "description": "The image to describe.",
+            "description": "The image to edit.",
             "schema": {
               "type": "string",
               "minLength": 1,
@@ -3959,17 +3959,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DescribeStoreImageRequest"
+                "$ref": "#/components/schemas/EditStoreImageRequest"
               }
             }
           }
         },
         "responses": {
           "204": {
-            "description": "Described."
+            "description": "Saved."
           },
           "400": {
-            "description": "The name isn't one a file can have, or the description is over 300 characters."
+            "description": "A name isn't one a file can have, the new name has another extension, or the description is over 300 characters."
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
@@ -3986,6 +3986,16 @@
           },
           "404": {
             "description": "The department has no store, or the image isn't there."
+          },
+          "409": {
+            "description": "The store has an image of the new name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
           }
         }
       },
@@ -4653,15 +4663,21 @@
         ],
         "additionalProperties": false
       },
-      "DescribeStoreImageRequest": {
+      "EditStoreImageRequest": {
         "type": "object",
         "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
           "description": {
             "type": "string",
             "maxLength": 300
           }
         },
         "required": [
+          "name",
           "description"
         ],
         "additionalProperties": false

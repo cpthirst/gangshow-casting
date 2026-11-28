@@ -1,14 +1,23 @@
-import { DescribeStoreImageRequest, galleryImageExtensions, storeIds, stores } from "@app/shared";
+import { galleryImageExtensions, storeIds, stores } from "@app/shared";
 import { enableAutoUnmount, flushPromises, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { json, openAppAt } from "@/app.fixture.ts";
+import { openAppAt } from "@/app.fixture.ts";
 import * as confirmDialog from "@/components/common/ConfirmDialog.fixture.ts";
-import { reduceMotion } from "@/composables/useImageViewer.fixture.ts";
 import { downloadFrom } from "@/services/file-link.ts";
-import { aFile, chooseFiles, StandInXhr } from "@/services/file-upload.fixture.ts";
+import { aFile, chooseFiles } from "@/services/file-upload.fixture.ts";
 import { openProduction, openProductionYear } from "@/services/production.ts";
 import { signInAs } from "@/services/sign-in.fixture.ts";
 import { useLocalSignIn } from "@/services/sign-in.ts";
+import {
+  asked,
+  linkTo,
+  STORAGE,
+  serveStores,
+  shownName,
+  thumbnails,
+  twoInScenery,
+  viewThrone,
+} from "@/services/stores-api.fixture.ts";
 
 // The grid and viewer have tests of their own: these check a store's page is wired to them,
 // and stands apart from every production.
@@ -25,95 +34,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
   document.body.innerHTML = "";
 });
-
-// Made-up images: the Scenery store has two, the Props and Wardrobe stores none.
-const twoInScenery = () => ({
-  scenery: ["throne.jpg", "castle-backdrop.png"],
-  props: [],
-  wardrobe: [],
-});
-const linkTo = (name: string) => `https://files.example/stores/${name}?signed`;
-
-/** Where the stand-in file storage takes uploads, apart from the API, as the bucket is. */
-const STORAGE = "https://files.example/";
-
-/** A stand-in API holding the stores' images, changed by uploads and removals, their
- *  descriptions by "<store>/<name>", changed by saves, and the productions "2026" and "2027":
- *  a failing store's images won't load, and a gone image has been deleted since the list. */
-function serveStores({
-  failing,
-  gone,
-  held = twoInScenery(),
-  described = {},
-}: {
-  failing?: string;
-  gone?: string;
-  held?: Record<string, string[]>;
-  described?: Record<string, string>;
-} = {}) {
-  vi.stubGlobal("XMLHttpRequest", StandInXhr);
-  const fetch = vi.fn(async (url: string, init?: RequestInit) => {
-    if (url === STORAGE) return stored(held, init?.body);
-    const [, store = "", ask] =
-      /^\/api\/stores\/([\w-]+)\/(image-links|image-link\?.*|images\?.*|uploads)$/.exec(url) ?? [];
-    const names = held[store];
-    if (store === failing) return new Response(null, { status: 500 });
-    if (ask === "uploads" && names) {
-      const { name, replace } = JSON.parse(String(init?.body));
-      if (names.includes(name) && !replace) return new Response(null, { status: 409 });
-      return json({ url: STORAGE, fields: { key: `${store}/${name}` } });
-    }
-    if (ask?.startsWith("images?") && names) {
-      const name = new URLSearchParams(ask.slice("images?".length)).get("name") ?? "";
-      if (!names.includes(name)) return new Response(null, { status: 404 });
-      delete described[`${store}/${name}`];
-      if (init?.method === "PUT") {
-        const { description } = DescribeStoreImageRequest.parse(JSON.parse(String(init.body)));
-        if (description) described[`${store}/${name}`] = description;
-      } else held[store] = names.filter((each) => each !== name);
-      return new Response(null, { status: 204 });
-    }
-    if (ask === "image-links" && names) {
-      const linkOf = (name: string) => {
-        const description = described[`${store}/${name}`];
-        return { name, url: linkTo(name), ...(description && { description }) };
-      };
-      return json({ links: names.map(linkOf) });
-    }
-    if (ask?.startsWith("image-link?") && names) {
-      const name = new URLSearchParams(ask.slice("image-link?".length)).get("name") ?? "";
-      if (name === gone) return new Response(null, { status: 404 });
-      return json({ url: `${linkTo(name)}&download` });
-    }
-    if (url === "/api/productions") return json({ productions: ["2026", "2027"] });
-    if (url === "/api/usage") return new Response(null, { status: 204 });
-    return new Response(null, { status: 404 });
-  });
-  vi.stubGlobal("fetch", fetch);
-  return fetch;
-}
-
-// Keeps the image a form sends at its key, as the bucket would.
-function stored(held: Record<string, string[]>, form: unknown) {
-  if (!(form instanceof FormData)) return new Response(null, { status: 400 });
-  const [store = "", name = ""] = String(form.get("key")).split("/");
-  held[store] = [...(held[store] ?? []).filter((each) => each !== name), name];
-  return new Response(null, { status: 204 });
-}
-
-const asked = (fetch: ReturnType<typeof serveStores>, match: (url: string) => boolean) =>
-  fetch.mock.calls.map(([url]) => url).filter(match);
-const thumbnails = (wrapper: VueWrapper) =>
-  wrapper.findAll("main [data-test=image] [data-test=name]").map((name) => name.text());
-const shownName = () => document.querySelector(".pswp__name")?.textContent;
-
-async function view(wrapper: VueWrapper, name: string) {
-  const image = wrapper.findAll("main [data-test=image]").find((each) => each.text() === name);
-  await image?.get(".thumb-open").trigger("click");
-  // Its code arrives on the first open.
-  await vi.waitFor(() => expect(shownName()).toBe(name));
-}
-const viewThrone = (wrapper: VueWrapper) => view(wrapper, "throne.jpg");
 
 describe("The stores", () => {
   it("open the store chosen under Stores, marked as the current page", async () => {
@@ -528,236 +448,5 @@ describe("Removing an image from a store", () => {
       "throne.jpg isn't there any more.",
     );
     expect(thumbnails(wrapper)).toEqual(["castle-backdrop.png"]);
-  });
-});
-
-describe("Describing an image in a store", () => {
-  // The Wardrobe store's cloak.jpg has no description, and crown.jpg has one.
-  const wardrobe = () => ({ scenery: [], props: [], wardrobe: ["cloak.jpg", "crown.jpg"] });
-  const crownDescribed = () => ({ "wardrobe/crown.jpg": "Gold, fits a child's head" });
-  const pencilFor = (wrapper: VueWrapper, name: string) => {
-    const found = wrapper.findAll("main [data-test=image]").find((each) => each.text() === name);
-    if (!found) throw new Error(`No thumbnail for ${name}`);
-    return found.get<HTMLButtonElement>("[data-test=edit]");
-  };
-  const openDialog = () => document.querySelector<HTMLDialogElement>("dialog[open]");
-  const dialogLabel = () =>
-    document.getElementById(openDialog()?.getAttribute("aria-labelledby") ?? "")?.textContent;
-  const field = () => {
-    const found = openDialog()?.querySelector("textarea");
-    if (!found) throw new Error("No Description field");
-    return found;
-  };
-  const shownDescription = () => document.querySelector(".pswp__description")?.textContent;
-  const saves = (fetch: ReturnType<typeof serveStores>) =>
-    fetch.mock.calls.filter(([, init]) => init?.method === "PUT");
-
-  async function openWardrobe(
-    permission = "wardrobe",
-    described: Record<string, string> = crownDescribed(),
-  ) {
-    await signInAs([permission], "pat");
-    const held = wardrobe();
-    const fetch = serveStores({ held, described });
-    const { wrapper } = await openAppAt("/stores/wardrobe");
-    return { wrapper, fetch, held, described };
-  }
-
-  async function edit(wrapper: VueWrapper, name: string) {
-    await pencilFor(wrapper, name).trigger("click");
-    await flushPromises();
-  }
-
-  async function type(text: string) {
-    field().value = text;
-    field().dispatchEvent(new Event("input"));
-    await flushPromises();
-  }
-
-  async function save() {
-    openDialog()?.querySelector<HTMLButtonElement>("button[type=submit]")?.click();
-    await flushPromises();
-  }
-
-  it("gives someone with Wardrobe a pencil on each thumbnail, and one in the viewer for the image it shows", async () => {
-    const { wrapper } = await openWardrobe();
-
-    expect(wrapper.findAll("main [data-test=image] [data-test=edit]")).toHaveLength(2);
-    expect(pencilFor(wrapper, "cloak.jpg").attributes("aria-label")).toBe("Edit cloak.jpg");
-    await view(wrapper, "crown.jpg");
-    expect(document.querySelector(".pswp__button[aria-label='Edit crown.jpg']")).not.toBeNull();
-  });
-
-  it.each([["stage"], ["director"]])(
-    "gives someone with only %s no pencil on a thumbnail or in the viewer",
-    async (permission) => {
-      const { wrapper } = await openWardrobe(permission);
-
-      expect(wrapper.find("main [data-test=image] [data-test=edit]").exists()).toBe(false);
-      await view(wrapper, "crown.jpg");
-      expect(document.querySelector(".pswp__button--edit")).toBeNull();
-    },
-  );
-
-  it("opens the image's description in a dialog named for it, with focus in its field", async () => {
-    const { wrapper } = await openWardrobe();
-
-    await edit(wrapper, "crown.jpg");
-
-    expect(dialogLabel()).toBe("Edit crown.jpg");
-    expect(openDialog()?.querySelector("label")?.textContent).toBe("Description");
-    expect(field().value).toBe("Gold, fits a child's head");
-    expect(document.activeElement).toBe(field());
-  });
-
-  it("opens the dialog from the viewer's pencil, for the image it shows", async () => {
-    reduceMotion();
-    const { wrapper } = await openWardrobe();
-    await view(wrapper, "crown.jpg");
-
-    document
-      .querySelector<HTMLButtonElement>(".pswp__button[aria-label='Edit crown.jpg']")
-      ?.click();
-
-    await vi.waitFor(() => expect(dialogLabel()).toBe("Edit crown.jpg"));
-    expect(document.activeElement).toBe(field());
-  });
-
-  it("keeps a saved description for everyone, closing the dialog with focus back on the pencil", async () => {
-    const { wrapper, fetch, described } = await openWardrobe();
-    await edit(wrapper, "cloak.jpg");
-
-    await type("Red velvet, long, a few moth holes");
-    await save();
-
-    expect(saves(fetch).map(([url]) => url)).toEqual([
-      "/api/stores/wardrobe/images?name=cloak.jpg",
-    ]);
-    expect(described["wardrobe/cloak.jpg"]).toBe("Red velvet, long, a few moth holes");
-    expect(openDialog()).toBeNull();
-    expect(document.activeElement).toBe(pencilFor(wrapper, "cloak.jpg").element);
-    await view(wrapper, "cloak.jpg");
-    expect(shownDescription()).toBe("Red velvet, long, a few moth holes");
-  });
-
-  it("keeps the other images' descriptions when one is saved", async () => {
-    const { wrapper } = await openWardrobe();
-    await edit(wrapper, "cloak.jpg");
-
-    await type("Red velvet");
-    await save();
-
-    await view(wrapper, "crown.jpg");
-    expect(shownDescription()).toBe("Gold, fits a child's head");
-  });
-
-  it("keeps the dialog open with what was typed when a save fails, saying so", async () => {
-    const { wrapper, fetch } = await openWardrobe();
-    const serve = fetch.getMockImplementation();
-    fetch.mockImplementation(async (url, init) =>
-      init?.method === "PUT"
-        ? new Response(null, { status: 500 })
-        : (serve?.(url, init) ?? new Response(null, { status: 500 })),
-    );
-    await edit(wrapper, "cloak.jpg");
-
-    await type("Red velvet");
-    await save();
-
-    expect(dialogLabel()).toBe("Edit cloak.jpg");
-    expect(field().value).toBe("Red velvet");
-    expect(openDialog()?.querySelector("[role=alert]")?.textContent).toBe(
-      "Couldn't save the description. Try again.",
-    );
-  });
-
-  it("waits on Escape while a save is on its way", async () => {
-    const { wrapper, fetch } = await openWardrobe();
-    const serve = fetch.getMockImplementation();
-    fetch.mockImplementation((url, init) =>
-      init?.method === "PUT"
-        ? new Promise<Response>(() => {})
-        : (serve?.(url, init) ?? Promise.resolve(new Response(null, { status: 500 }))),
-    );
-    await edit(wrapper, "cloak.jpg");
-    await type("Red velvet");
-    await save();
-
-    openDialog()?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-    await flushPromises();
-
-    expect(dialogLabel()).toBe("Edit cloak.jpg");
-  });
-
-  it.each([
-    ["Cancel", () => openDialog()?.querySelector<HTMLButtonElement>("[data-test=cancel]")?.click()],
-    ["Escape", () => openDialog()?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }))],
-  ])("changes nothing on %s, with focus back on the pencil", async (_way, cancel) => {
-    const { wrapper, fetch } = await openWardrobe();
-    await edit(wrapper, "crown.jpg");
-    await type("Silver");
-
-    cancel();
-    await flushPromises();
-
-    expect(openDialog()).toBeNull();
-    expect(saves(fetch)).toEqual([]);
-    expect(document.activeElement).toBe(pencilFor(wrapper, "crown.jpg").element);
-    await edit(wrapper, "crown.jpg");
-    expect(field().value).toBe("Gold, fits a child's head");
-  });
-
-  // That it's shown as text, never markup, is the viewer's own test.
-  it("shows an image's description in the viewer under its name", async () => {
-    const { wrapper } = await openWardrobe("director");
-
-    await view(wrapper, "crown.jpg");
-
-    expect(shownDescription()).toBe("Gold, fits a child's head");
-  });
-
-  it("removes a cleared description, so the viewer shows only the image's name", async () => {
-    const { wrapper, described } = await openWardrobe();
-    await edit(wrapper, "crown.jpg");
-
-    await type("");
-    await save();
-
-    expect(described["wardrobe/crown.jpg"]).toBeUndefined();
-    await view(wrapper, "crown.jpg");
-    expect(shownDescription()).toBe("");
-  });
-
-  it("takes up to 300 characters, counting those left only near the limit", async () => {
-    const { wrapper } = await openWardrobe();
-    await edit(wrapper, "cloak.jpg");
-
-    await type("a".repeat(250));
-    const farFromLimit = openDialog()?.querySelector(".characters-left");
-    await type("a".repeat(300));
-
-    expect(field().getAttribute("maxlength")).toBe("300");
-    expect(farFromLimit).toBeNull();
-    expect(openDialog()?.querySelector(".characters-left")?.textContent?.trim()).toBe(
-      "0 characters left",
-    );
-  });
-
-  it("says an image removed elsewhere since the page loaded isn't there any more, and catches up", async () => {
-    const { wrapper, held } = await openWardrobe();
-    // Removed in another browser.
-    held.wardrobe = ["crown.jpg"];
-    await edit(wrapper, "cloak.jpg");
-
-    await type("Red velvet");
-    await save();
-
-    expect(openDialog()).toBeNull();
-    expect(wrapper.get("main [data-test=file-problem]").text()).toBe(
-      "cloak.jpg isn't there any more.",
-    );
-    expect(thumbnails(wrapper)).toEqual(["crown.jpg"]);
-    // On the pencil now in its place, as the next edit is one tap away.
-    expect(document.activeElement).toBe(pencilFor(wrapper, "crown.jpg").element);
   });
 });

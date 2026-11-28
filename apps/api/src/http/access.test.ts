@@ -160,12 +160,7 @@ describe("a change to a store", () => {
 
   it.each([
     ["DELETE", "removal of a Scenery", "scenery", "You can view the scenery, but not change it."],
-    [
-      "PUT",
-      "description of a Wardrobe",
-      "wardrobe",
-      "You can view the wardrobe, but not change it.",
-    ],
+    ["PUT", "edit of a Wardrobe", "wardrobe", "You can view the wardrobe, but not change it."],
   ] as const)(
     "refuses a Director's %s %s store image with the department's refusal",
     async (method, _change, store, message) => {
@@ -179,7 +174,10 @@ describe("a change to a store", () => {
         request(
           method,
           `/api/stores/${store}/images`,
-          { queryStringParameters: { name: "crown.jpg" }, body: '{"description":"Gold"}' },
+          {
+            queryStringParameters: { name: "crown.jpg" },
+            body: '{"name":"tiara.jpg","description":"Gold"}',
+          },
           "[director]",
         ),
       );

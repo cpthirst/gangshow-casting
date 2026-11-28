@@ -25,7 +25,7 @@ import { createRemoveProp } from "#/production/props/remove-prop.ts";
 import { createUpdateProp } from "#/production/props/update-prop.ts";
 import { createCountStoreImages } from "#/production/stores/count-store-images.ts";
 import { createDeleteStoreImage } from "#/production/stores/delete-store-image.ts";
-import { createDescribeStoreImage } from "#/production/stores/describe-store-image.ts";
+import { createEditStoreImage } from "#/production/stores/edit-store-image.ts";
 import { createGetStoreImageLink } from "#/production/stores/get-store-image-link.ts";
 import { createGetStoreImageLinks } from "#/production/stores/get-store-image-links.ts";
 import type { StoreImageStore } from "#/production/stores/store-image-store.ts";
@@ -212,7 +212,7 @@ export function createRoutes(
     ),
     "GET /api/stores/{storeId}/image-link": createGetStoreImageLink(storeImages),
     "POST /api/stores/{storeId}/uploads": createUploadStoreImage(storeImages),
-    "PUT /api/stores/{storeId}/images": createDescribeStoreImage(storeImages, storeDescriptions),
+    "PUT /api/stores/{storeId}/images": createEditStoreImage(storeImages, storeDescriptions),
     "DELETE /api/stores/{storeId}/images": createDeleteStoreImage(storeImages, storeDescriptions),
     ...createUsageRoutes(usage),
   };

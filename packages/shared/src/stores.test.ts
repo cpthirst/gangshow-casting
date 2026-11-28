@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { UploadedFileName } from "./file-name.ts";
 import { ItemImageLinks } from "./item-file.ts";
 import {
-  DescribeStoreImageRequest,
+  EditStoreImageRequest,
   mayChangeStore,
   StoreImageCounts,
   storeIds,
@@ -48,14 +49,20 @@ describe("the stores", () => {
   });
 
   it("describe an image in up to 300 characters, trimmed, with nothing to clear it", () => {
-    const described = (description: string) => DescribeStoreImageRequest.safeParse({ description });
+    const described = (description: string) =>
+      EditStoreImageRequest.safeParse({ name: "crown.jpg", description });
 
     expect(described(`  ${"a".repeat(300)}  `)).toEqual({
       success: true,
-      data: { description: "a".repeat(300) },
+      data: { name: "crown.jpg", description: "a".repeat(300) },
     });
     expect(described("").success).toBe(true);
     expect(described("a".repeat(301)).success).toBe(false);
+  });
+
+  // The rule's own cases are file-name.test.ts's.
+  it("name an image by the rule an uploaded file's name follows", () => {
+    expect(EditStoreImageRequest.shape.name).toBe(UploadedFileName);
   });
 
   it("give each image's description with its link, if it has one", () => {
