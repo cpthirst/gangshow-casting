@@ -832,6 +832,25 @@ describe("Uploading a scenery file", () => {
   });
 });
 
+describe("Uploading many scenery files at once", () => {
+  it("uploads the rest of a batch, and lists a name the item already has", async () => {
+    await signInAs(["stage"], "pat");
+    const held = { "opening-number": [{ name: "set-plan.jpg", size: 2_400_000 }] };
+    apiHolds(show, held);
+    const { wrapper } = await openAppAt(OPENING_NUMBER);
+
+    await choose(wrapper, aFile("set-plan.jpg", 5_000), aFile("backdrop.png", 800_000));
+
+    expect(held["opening-number"]).toEqual([
+      { name: "set-plan.jpg", size: 2_400_000 },
+      { name: "backdrop.png", size: 800_000 },
+    ]);
+    expect(wrapper.get("main [data-test=not-uploaded]").text()).toContain(
+      "There's already a file called set-plan.jpg, so it wasn't uploaded.",
+    );
+  });
+});
+
 describe("Upload progress", () => {
   it("shows how much of a file has uploaded as it goes, then its row", async () => {
     await signInAs(["stage"], "pat");

@@ -1017,6 +1017,21 @@ main a {
   overflow-wrap: anywhere;
 }
 
+/* What a batch didn't upload, and why, under its progress (stores FR11). */
+.file-upload .upload-not-uploaded {
+  margin: 0.5rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.file-upload .upload-not-uploaded ul {
+  margin: 0 0 0.5rem;
+  padding-left: 1.25rem;
+}
+
+.file-upload .upload-not-uploaded ul:last-child {
+  margin-bottom: 0;
+}
+
 .file-upload progress {
   width: 100%;
   max-width: 24rem;

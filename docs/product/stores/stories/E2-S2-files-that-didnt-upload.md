@@ -2,7 +2,7 @@
 id: stores.E2.S2
 title: List the files a batch didn't upload
 epic: E2
-status: ready
+status: done
 ---
 
 ## Story
