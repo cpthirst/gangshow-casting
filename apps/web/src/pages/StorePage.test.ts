@@ -54,6 +54,17 @@ describe("The stores", () => {
 });
 
 describe("A store's page", () => {
+  it.each([
+    [["tech"], true],
+    [["stage"], false],
+  ])("marks the Scenery store View only for %j: %s", async (groups, viewOnly) => {
+    await signInAs(groups);
+    serveStores();
+    const { wrapper } = await openAppAt("/stores/scenery");
+
+    expect(wrapper.find("main [data-test=view-only]").exists()).toBe(viewOnly);
+  });
+
   it("has a help button that opens the store page's help", async () => {
     serveStores();
     const { wrapper } = await openAppAt("/stores/props");

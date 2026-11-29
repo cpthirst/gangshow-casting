@@ -2,7 +2,7 @@
 id: stores.E5.S1
 title: Describe Stores in Help and Welcome
 epic: E5
-status: in-progress
+status: done
 ---
 
 ## Story

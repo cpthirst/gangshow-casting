@@ -15,9 +15,8 @@ import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { CAST_FLOW_PLACES, UNTIMED_ITEM_MINUTES } from "./cast-flow.ts";
 import {
   departmentPages,
-  inOrder,
   listed,
-  PERMISSION_NAMES,
+  namesOf,
   permissionNamesOf,
   whoCanChangeLine,
 } from "./departments.ts";
@@ -37,7 +36,7 @@ export type Access = "everyone" | "admins" | DepartmentId | "store";
 export function accessLabel(access: Access) {
   if (access === "everyone") return "Everyone";
   if (access === "admins") return "Admins only";
-  if (access === "store") return "Accounts that can change the store, and admins";
+  if (access === "store") return "Accounts with the store's permission, and admins";
   return `Accounts with ${listed(permissionNamesOf(access), "or")}, and admins`;
 }
 
@@ -53,8 +52,9 @@ export interface HelpLine {
 }
 
 export interface PageHelp {
-  /** The page's route name, exactly as in the router: the Help page links to it by name. Pages
-   *  that share one entry (the stores) share a name, and link through reachedFrom. */
+  /** The page's route name, exactly as in the router: the Help page links to it by name. The
+   *  one entry for every store's page is keyed "store", which is no route, so it links through
+   *  reachedFrom. */
   page: string;
   title: string;
   /** A line about the page as a whole, before its actions. */
@@ -113,6 +113,13 @@ const DOCUMENT_ICONS = [
   icons.file,
 ];
 
+/** How files are chosen to add, on every page that takes them. */
+const ONE_OR_MANY = "one or many at once, chosen with the button or dragged onto it";
+
+/** What the image viewer does, for the images it steps between. */
+const viewerOpens = (whose: string) =>
+  `Choosing one opens it in a larger view, where you can swipe or step between ${whose} and zoom in. From there, Open shows it on its own in a new tab, and Download saves it under its name.`;
+
 const OPENS_DOCUMENTS =
   "Opens a PDF or text file in a new tab. Any other file downloads. Each file's icon shows its type: PDF, Word, Excel, PowerPoint, image, or any other file.";
 
@@ -134,8 +141,7 @@ function fileDepartmentHelp(
   },
 ): PageHelp {
   const { name, noun } = departments[key];
-  const addAFile =
-    "Adds files of up to 100 MB each to the item, one or many at once, chosen with the button or dragged onto it, showing how much has uploaded. A single file with the same name as one already there replaces it, once you confirm. When you add many at once, the page lists any it didn't upload and why, and lets you replace those with a name already there, or try the failed ones again. The old copy can't be brought back.";
+  const addAFile = `Adds files of up to 100 MB each to the item, ${ONE_OR_MANY}, showing how much has uploaded. A single file with the same name as one already there replaces it, once you confirm. When you add many at once, the page lists any it didn't upload and why, and lets you replace those with a name already there, or try the failed ones again. The old copy can't be brought back.`;
   return {
     page: `${key}-item`,
     changedBy: key,
@@ -148,7 +154,7 @@ function fileDepartmentHelp(
       {
         icons: [icons.openInTab, icons.download],
         name: "Images",
-        does: "A JPG, PNG, GIF or WebP shows as a thumbnail under Images, above the other files. Choosing one opens it in a larger view, where you can swipe or step between the item's images and zoom in. From there, Open shows it on its own in a new tab, and Download saves it under its name.",
+        does: `A JPG, PNG, GIF or WebP shows as a thumbnail under Images, above the other files. ${viewerOpens("the item's images")}`,
         access: "everyone",
       },
       {
@@ -567,18 +573,18 @@ export const pageHelp: PageHelp[] = [
     acrossProductions: true,
     title: "A store",
     summary:
-      "Photos of what the show keeps in store, such as its sets, props and costumes. They stay whichever show year is open. Never photograph cast members, or name them in a description or a reason for retiring.",
+      "Photos of what the show keeps in store, such as its sets, props and costumes. They stay the same whichever year is open. Never photograph cast members, or name them in a description or a reason for retiring.",
     reachedFrom: { page: "stores-overview", title: "Stores overview" },
     lines: [
       {
         icons: [icons.openInTab, icons.download],
         name: "Photos",
-        does: "Choosing one opens it in a larger view, where you can swipe or step between the store's photos and zoom in. From there, Open shows it on its own in a new tab, and Download saves it under its name.",
+        does: viewerOpens("the store's photos"),
         access: "everyone",
       },
       {
         name: "Add a file",
-        does: "Adds photos to the store, one or many at once, chosen with the button or dragged onto it. The page lists any it didn't upload and why.",
+        does: `Adds photos to the store, ${ONE_OR_MANY}. The page lists any it didn't upload and why.`,
         access: "store",
       },
       {
@@ -645,17 +651,16 @@ export const pageHelp: PageHelp[] = [
   },
 ];
 
-/** The names of the permissions that change a store, in the order the Accounts page lists them. */
-const storePermissionNames = (store: StoreId) =>
-  inOrder(stores[store].changedBy).map((permission) => PERMISSION_NAMES[permission]);
+/** "the Scenery store", "the Scenery and Props stores". */
+const storesNamed = (own: StoreId[]) =>
+  `the ${listed(own.map((store) => departments[store].name))} ${own.length > 1 ? "stores" : "store"}`;
 
 /** The stores a permission changes, from the shared list, to end its Permissions line
  *  (stores FR5): none, for a permission that changes none. */
 function storesClause(permission: Permission) {
   const own = storeIds.filter((store) => stores[store].changedBy.includes(permission));
   if (own.length === 0) return ", but none of the stores";
-  const names = listed(own.map((store) => departments[store].name));
-  return `, and the ${names} ${own.length > 1 ? "stores" : "store"}`;
+  return `, and ${storesNamed(own)}`;
 }
 
 /** What each permission lets someone change, for the Help page's Permissions section. */
@@ -686,13 +691,12 @@ export const permissionHelp = [
 /** Who can change each store, from the shared list: one sentence for the stores each set of
  *  permissions changes (stores FR5). */
 function storesWhoCanChangeLine() {
-  const changers = (store: StoreId) => listed([...storePermissionNames(store), "admins"]);
-  const everyone = [...new Set(storeIds.map(changers))];
-  return everyone
+  const changers = (store: StoreId) => listed([...namesOf(stores[store].changedBy), "admins"]);
+  const groups = [...new Set(storeIds.map(changers))];
+  return groups
     .map((who) => {
       const own = storeIds.filter((store) => changers(store) === who);
-      const names = listed(own.map((store) => departments[store].name));
-      return `Only ${who} can change the ${names} ${own.length > 1 ? "stores" : "store"}.`;
+      return `Only ${who} can change ${storesNamed(own)}.`;
     })
     .join(" ");
 }

@@ -399,7 +399,13 @@ function controlOf(name: string, selector: string) {
 </script>
 
 <template>
-  <PageTitle :title="title" help="store" help-label="Help for this store" help-title="Store help" />
+  <PageTitle
+    :title="title"
+    help="store"
+    :may-change="canChangeStore(store)"
+    help-label="Help for this store"
+    help-title="Store help"
+  />
   <p class="visually-hidden" role="status" data-test="announcement">{{ announcement }}</p>
   <p v-if="state.status === 'loading'">Loading…</p>
   <p v-else-if="state.status === 'error'" role="alert">Couldn't load the store's images.</p>

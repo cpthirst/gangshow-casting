@@ -192,7 +192,11 @@ describe("The store page's Help", () => {
 
   it("is one entry for every store's page", () => {
     expect(pageHelp.filter(({ page }) => page === "store")).toHaveLength(1);
-    expect(help.acrossProductions).toBe(true);
+  });
+
+  it("says the store holds photos, which stay whichever year is open", () => {
+    expect(help.summary).toMatch(/photo/i);
+    expect(help.summary).toMatch(/year/);
   });
 
   it("says who can change each store, as the shared list of stores says", () => {
@@ -222,6 +226,8 @@ describe("The store page's Help", () => {
     expect(does(icons.edit)).toMatch(/description/);
     expect(does(icons.retire)).toMatch(/Restore/);
     expect(does(icons.clearSelection)).toMatch(/Select all/);
+    expect(does(icons.clearSelection)).toMatch(/Retire/);
+    expect(does(icons.clearSelection)).toMatch(/Remove/);
     expect(does(icons.exportWord)).toMatch(/four/);
     expect(does(icons.exportWord)).toMatch(/retired/i);
     expect(help.lines.some(({ name }) => /search/i.test(name))).toBe(true);

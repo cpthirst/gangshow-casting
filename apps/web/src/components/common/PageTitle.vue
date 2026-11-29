@@ -8,11 +8,14 @@ import HelpButton from "./HelpButton.vue";
 // Every page's title row: its title, a View only badge for someone who can't change the page
 // or on any page about a past production (simplify FR10, FR21), and its Help button. The page's Help says who may change it.
 // helpLabel and helpTitle name the button and dialog for a page whose own title changes.
+// mayChange says whether the viewer can change a store's page, as every store's page shares one
+// Help entry, which can't say which store is open.
 const props = defineProps<{
   title: string;
   help: string;
   helpLabel?: string;
   helpTitle?: string;
+  mayChange?: boolean;
 }>();
 
 const page = computed(() => helpFor(props.help));
@@ -20,10 +23,8 @@ const viewOnly = computed(() => {
   const { changedBy, acrossProductions } = page.value;
   // Everything about a past production is view only, even a page no one can change anyway.
   if (!acrossProductions && !isOpenProductionChangeable()) return true;
-  // One entry is every store's, so it can't say which store is open: a store's page hides
-  // what its viewer can't change instead.
-  if (changedBy === undefined || changedBy === "store") return false;
-  return !hasAccessToChange(changedBy);
+  if (changedBy === undefined) return false;
+  return changedBy === "store" ? !props.mayChange : !hasAccessToChange(changedBy);
 });
 </script>
 
