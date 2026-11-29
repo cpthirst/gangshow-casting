@@ -904,7 +904,9 @@ main a {
   gap: 0.25rem;
 }
 
-.filter-bar button {
+/* The filters' buttons, and the selection bar's beside its icon, as one family of pills. */
+.filter-bar button,
+.selection-bar button:not(.icon-button) {
   padding: 0.5rem 1rem;
   border: 2px solid var(--text);
   border-radius: 999px;
@@ -915,7 +917,8 @@ main a {
   cursor: pointer;
 }
 
-.filter-bar button:disabled {
+.filter-bar button:disabled,
+.selection-bar button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
