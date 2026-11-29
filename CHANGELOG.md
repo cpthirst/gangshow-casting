@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.69.0](https://github.com/cpthirst/gangshow-casting/compare/v1.68.0...v1.69.0) (2026-11-29)
+
+
+### Features
+
+* **web,shared:** select all and retire many in a store, from a selection bar (stores.E3.S6) ([#257](https://github.com/cpthirst/gangshow-casting/issues/257)) ([1190fb8](https://github.com/cpthirst/gangshow-casting/commit/1190fb8dcc22a964547f5a3b70ff6a3ab8fd809f))
+* **web:** describe Stores in Help and Welcome (stores.E5.S1) ([#259](https://github.com/cpthirst/gangshow-casting/issues/259)) ([8254bb9](https://github.com/cpthirst/gangshow-casting/commit/8254bb9dc2edbe745ca87d727162cebebffe1b71))
+
 ## [1.68.0](https://github.com/cpthirst/gangshow-casting/compare/v1.67.0...v1.68.0) (2026-11-29)
 
 
