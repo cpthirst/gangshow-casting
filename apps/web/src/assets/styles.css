@@ -15,6 +15,7 @@
   --excel: #107c41; /* 5.3:1 */
   --pdf: #fa0f00; /* 4.1:1 */
   --powerpoint: #d35230; /* 4.2:1 */
+  --divider: #c4c4c4; /* hairlines between parts of a page, and the casting grid's cell lines */
   --not-in-item: #8a8a8a; /* timeline dot, not in it: 3.45:1 on white (3:1 needed) */
   --sidebar-width: 15rem;
 
@@ -967,8 +968,13 @@ main a {
   margin: 0;
 }
 
+/* A hairline divides the search from what's done to the selection, beneath it. */
 .match-row.selectable {
+  /* The room kept is the buttons' own, beneath the hairline and its gap. */
+  box-sizing: content-box;
   min-height: 2.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--divider);
 }
 
 .selection-bar {
@@ -987,6 +993,8 @@ main a {
 @media (max-width: 767px) {
   .match-row.selectable {
     min-height: 0;
+    padding-top: 0;
+    border-top: none;
   }
 
   .selection-bar {
@@ -2315,7 +2323,7 @@ main a {
    Separate borders, not collapsed: a sticky cell keeps its own borders as it moves. */
 .casting-grid {
   --pinned-width: 5.5rem;
-  --grid-line: #c4c4c4;
+  --grid-line: var(--divider);
   border-collapse: separate;
   border-spacing: 0;
   border-top: 1px solid var(--grid-line);

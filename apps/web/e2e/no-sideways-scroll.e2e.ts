@@ -477,6 +477,11 @@ test.describe("on a desktop screen", () => {
     expect(bar?.y).toBeGreaterThan((search?.y ?? 0) + (search?.height ?? 0) - 1);
     expect((bar?.y ?? 0) + (bar?.height ?? 0)).toBeLessThanOrEqual((after?.y ?? 0) + 1);
     expect(after?.y).toBe(before?.y);
+    // A hairline divides the search from what's done to the selection.
+    const divider = await page
+      .locator(".match-row")
+      .evaluate((row) => getComputedStyle(row).borderTopWidth);
+    expect(divider).toBe("1px");
     await expectNoSidewaysScroll(page);
   });
 
