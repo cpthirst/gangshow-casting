@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.68.0](https://github.com/cpthirst/gangshow-casting/compare/v1.67.0...v1.68.0) (2026-11-29)
+
+
+### Features
+
+* **web,infra,shared:** export each store as a Word catalogue (stores.E4) ([#255](https://github.com/cpthirst/gangshow-casting/issues/255)) ([2dabcdc](https://github.com/cpthirst/gangshow-casting/commit/2dabcdc48057f7d4fe100fa3dd588c221d633a62))
+
 ## [1.67.0](https://github.com/cpthirst/gangshow-casting/compare/v1.66.0...v1.67.0) (2026-11-28)
 
 
