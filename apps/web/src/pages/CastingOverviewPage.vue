@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { CastList, type CastMember, type Role, RoleList, RunningOrder } from "@app/shared";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
-import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import CastingGrid from "@/components/casting/CastingGrid.vue";
 import ShowByItem from "@/components/casting/ShowByItem.vue";
 import ShowTimeline from "@/components/casting/ShowTimeline.vue";
@@ -9,11 +9,12 @@ import ClashIcon from "@/components/common/ClashIcon.vue";
 import PageTitle from "@/components/common/PageTitle.vue";
 import RefusalNotice from "@/components/common/RefusalNotice.vue";
 import ViewSwitch from "@/components/common/ViewSwitch.vue";
+import { useExports } from "@/composables/useExports.ts";
 import { downloadGridExport } from "@/services/casting-grid-export.ts";
 import { type LatestShow, latestShow } from "@/services/latest-show.ts";
 import { loadData, loadRequired } from "@/services/load-data.ts";
 import { castPath, rolesPath, runningOrderPath } from "@/services/production.ts";
-import { recordExport, recordView } from "@/services/usage.ts";
+import { recordView } from "@/services/usage.ts";
 import { downloadCastingSheets, downloadItemOverview } from "@/services/word-export.ts";
 import { type Clash, clashesOfPerson, describeEach, findClashes } from "@/utils/clashes.ts";
 import { icons } from "@/utils/icons.ts";
@@ -88,37 +89,31 @@ const gridRows = computed(() =>
 
 // The grid as shown goes to the server, which makes the Excel file (ADR 0019), for every
 // role (ADR 0021).
-const exporting = ref(false);
-const exportFailed = ref(false);
-/** Screen-reader announcement of a finished export. */
-const exportAnnouncement = ref("");
-// A disabled button drops keyboard focus, so it is put back once the export is over.
+const {
+  running,
+  failed,
+  announcement: exportAnnouncement,
+  run,
+  forget,
+} = useExports<"grid" | "word">();
+const exporting = computed(() => running.value !== undefined);
 const exportButton = ref<HTMLButtonElement>();
 
-async function exportGrid() {
+function exportGrid() {
   const order = timeline.value?.order;
-  if (!order || exporting.value) return;
-  exporting.value = true;
-  exportAnnouncement.value = "";
-  exportFailed.value = !(await downloadGridExport(
-    order.title,
-    columnsOfGrid.value,
-    gridRows.value,
-  ));
-  if (!exportFailed.value) {
-    exportAnnouncement.value = "Casting grid exported.";
-    recordExport("excel-grid");
-  }
-  exporting.value = false;
-  await nextTick();
-  exportButton.value?.focus();
+  if (!order) return;
+  const make = () => downloadGridExport(order.title, columnsOfGrid.value, gridRows.value);
+  return run(
+    "grid",
+    { make, done: "Casting grid exported.", use: "excel-grid" },
+    () => exportButton.value,
+  );
 }
 
 // The Word exports are built in the browser for every role (ADR 0022), each from its view,
 // with the casting as saved at that moment (casting-overview-by-item FR15). One shows at a
 // time, beside the view switch, once its view has something to export: always "Export to
 // Word", making that view's document.
-const wordExportFailure = ref("");
 const wordExportButton = ref<HTMLButtonElement>();
 
 const wordExport = computed(() => {
@@ -143,30 +138,17 @@ const wordExport = computed(() => {
 });
 
 // A failure belongs to the view it happened on: moving away forgets it.
-watch(view, () => {
-  wordExportFailure.value = "";
-});
+watch(view, () => forget("word"));
 
 // Each switch is a use of that view; the one the page opens on isn't (usage-tracking FR2).
 const VIEW_USES = { people: "by-person", items: "by-item", grid: "grid" } as const;
 watch(view, (shown) => recordView(VIEW_USES[shown]));
 
-async function exportWord() {
+function exportWord() {
   const action = wordExport.value;
-  if (!action || exporting.value) return;
-  exporting.value = true;
-  exportAnnouncement.value = "";
-  wordExportFailure.value = "";
-  const saved = await latestShow().then(action.download, () => false);
-  if (!saved) {
-    wordExportFailure.value = action.failure;
-  } else {
-    exportAnnouncement.value = action.done;
-    recordExport(action.use);
-  }
-  exporting.value = false;
-  await nextTick();
-  wordExportButton.value?.focus();
+  if (!action) return;
+  const make = async () => action.download(await latestShow());
+  return run("word", { ...action, make }, () => wordExportButton.value);
 }
 
 // Beside the view switch, on the grid, once there is a grid to export.
@@ -277,12 +259,12 @@ async function loadCast() {
         Export to Word
       </button>
     </div>
-    <p v-if="wordExportFailure" class="notice word-export-error" role="alert">
-      {{ wordExportFailure }}
+    <p v-if="failed.word && wordExport" class="notice word-export-error" role="alert">
+      {{ wordExport.failure }}
     </p>
     <template v-if="view === 'grid'">
       <template v-if="columnsOfGrid.length > 0">
-        <p v-if="exportFailed" class="notice grid-export-error" role="alert">
+        <p v-if="failed.grid" class="notice grid-export-error" role="alert">
           Couldn't export the grid. Try again.
         </p>
         <CastingGrid :columns="columnsOfGrid" :rows="gridRows" />

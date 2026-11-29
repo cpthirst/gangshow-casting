@@ -11,11 +11,12 @@ import {
   RunningOrder,
 } from "@app/shared";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
-import { computed, nextTick, onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import ClashIcon from "@/components/common/ClashIcon.vue";
 import DraftNumber from "@/components/common/DraftNumber.vue";
 import NoRunningOrder from "@/components/common/NoRunningOrder.vue";
 import PageTitle from "@/components/common/PageTitle.vue";
+import { useExports } from "@/composables/useExports.ts";
 import { downloadMicPlot } from "@/services/excel-export.ts";
 import { latestCostumeSheets, latestMicPlot, latestPropsList } from "@/services/latest-show.ts";
 import { loadData, loadRequired } from "@/services/load-data.ts";
@@ -27,7 +28,6 @@ import {
   runningOrderPath,
 } from "@/services/production.ts";
 import { canChange } from "@/services/sign-in.ts";
-import { recordExport } from "@/services/usage.ts";
 import { downloadCostumeSheets, downloadPropsList } from "@/services/word-export.ts";
 import {
   type DepartmentCount,
@@ -193,38 +193,14 @@ const formats = {
   excel: { buttonClass: "excel-export-button", icon: icons.exportFile },
 };
 
-/** The file being made, if any: one at a time. */
-const generating = ref<Generated>();
-const generateFailed = ref<Partial<Record<Generated, boolean>>>({});
-/** Screen-reader announcement of a finished file. */
-const announcement = ref("");
-// A disabled button drops keyboard focus, so it is put back once the file is made.
+const { running: generating, failed: generateFailed, announcement, run } = useExports<Generated>();
 const generateButtons: Partial<Record<Generated, HTMLButtonElement>> = {};
 function keepButton(file: Generated, button: unknown) {
   if (button instanceof HTMLButtonElement) generateButtons[file] = button;
 }
 
-async function generate(file: Generated) {
-  if (generating.value) return;
-  const { make, generated, use } = generators[file];
-  generating.value = file;
-  announcement.value = "";
-  generateFailed.value = { ...generateFailed.value, [file]: false };
-  let saved = false;
-  try {
-    saved = await make();
-  } catch {
-    // Something it needs couldn't be loaded: said below, as for a file that couldn't be made.
-  }
-  generateFailed.value = { ...generateFailed.value, [file]: !saved };
-  if (saved) {
-    announcement.value = generated;
-    recordExport(use);
-  }
-  generating.value = undefined;
-  await nextTick();
-  generateButtons[file]?.focus();
-}
+const generate = (file: Generated) =>
+  run(file, { ...generators[file], done: generators[file].generated }, () => generateButtons[file]);
 
 onMounted(() => {
   loadRunningOrder();

@@ -8,6 +8,7 @@ import ImageGrid from "@/components/production/ImageGrid.vue";
 import StoreImageDialog from "@/components/production/StoreImageDialog.vue";
 import StoreRetireDialog from "@/components/production/StoreRetireDialog.vue";
 import { useConfirm } from "@/composables/useConfirm.ts";
+import { useExports } from "@/composables/useExports.ts";
 import { dropThenRefocus, useFileRemoval } from "@/composables/useFileRemoval.ts";
 import { showPageTitle } from "@/router/index.ts";
 import { goneSinceLoaded, openOrDownload } from "@/services/file-open.ts";
@@ -20,7 +21,6 @@ import {
   storeUploadsPath,
 } from "@/services/production.ts";
 import { apiFetch, canChangeStore, sendJson } from "@/services/sign-in.ts";
-import { recordExport } from "@/services/usage.ts";
 import { downloadStoreCatalogue } from "@/services/word-export.ts";
 import { opensInBrowser, sortFiles } from "@/utils/file-display.ts";
 import { counted, textMatches } from "@/utils/filter.ts";
@@ -81,32 +81,20 @@ watch(found, (shown) => {
   }
 });
 
-const exporting = ref(false);
-const catalogueFailed = ref(false);
-/** Screen-reader announcement of a finished export. */
-const announcement = ref("");
-// A disabled button drops keyboard focus, so it is put back once the export is over.
+const { running, failed, announcement, run, forget } = useExports<"catalogue">();
 const exportButton = useTemplateRef("exportButton");
 
-// The whole store, whatever the search shows, as it is in storage now. A store switched to
-// meanwhile isn't this one.
-async function exportCatalogue() {
-  if (exporting.value) return;
-  const store = props.store;
-  exporting.value = true;
-  announcement.value = "";
-  catalogueFailed.value = false;
-  const saved = await downloadStoreCatalogue(store);
-  exporting.value = false;
-  if (props.store !== store) return;
-  catalogueFailed.value = !saved;
-  if (saved) {
-    announcement.value = "Catalogue exported.";
-    recordExport("word-store-catalogue");
-  }
-  await nextTick();
-  exportButton.value?.focus();
-}
+// The whole store, whatever the search shows, as it is in storage now.
+const exportCatalogue = () =>
+  run(
+    "catalogue",
+    {
+      make: () => downloadStoreCatalogue(props.store),
+      done: "Catalogue exported.",
+      use: "word-store-catalogue",
+    },
+    () => exportButton.value,
+  );
 
 let loads = 0;
 
@@ -131,7 +119,7 @@ watch(
     editing.value = undefined;
     searched.value = "";
     ticked.value = [];
-    catalogueFailed.value = false;
+    forget("catalogue");
     void load();
   },
   { immediate: true },
@@ -358,13 +346,13 @@ function controlOf(name: string, selector: string) {
           ref="exportButton"
           type="button"
           class="word-export-button"
-          :disabled="exporting"
+          :disabled="running !== undefined"
           @click="exportCatalogue">
           <FontAwesomeIcon :icon="icons.exportWord" />
           Export to Word
         </button>
       </div>
-      <p v-if="catalogueFailed" class="notice" role="alert" data-test="catalogue-error">
+      <p v-if="failed.catalogue" class="notice" role="alert" data-test="catalogue-error">
         Couldn't export the catalogue. Try again.
       </p>
       <FilterBar
