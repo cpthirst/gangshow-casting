@@ -1,8 +1,8 @@
 import { EditStoreImageRequest, StoreImageRetirement } from "@app/shared";
-import type { VueWrapper } from "@vue/test-utils";
+import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import { expect, vi } from "vitest";
 import { json } from "@/app.fixture.ts";
-import { thumbnailOf } from "@/components/production/ImageGrid.fixture.ts";
+import { thumbnailOf, thumbnails } from "@/components/production/ImageGrid.fixture.ts";
 import { StandInXhr } from "@/services/file-upload.fixture.ts";
 import { pngOf } from "@/utils/image.fixture.ts";
 
@@ -132,3 +132,19 @@ export async function view(wrapper: VueWrapper, name: string) {
   await vi.waitFor(() => expect(shownName()).toBe(name));
 }
 export const viewThrone = (wrapper: VueWrapper) => view(wrapper, "throne.jpg");
+
+/** An image's checkbox on its tile, which ticks it. */
+export const checkbox = (wrapper: VueWrapper, name: string) =>
+  thumbnailOf(wrapper, name).get<HTMLInputElement>("input[type=checkbox]");
+export async function tick(wrapper: VueWrapper, ...names: string[]) {
+  for (const name of names) await checkbox(wrapper, name).setValue(true);
+}
+/** The images ticked, in the grid's order. */
+export const ticked = (wrapper: VueWrapper) =>
+  thumbnails(wrapper).filter((name) => checkbox(wrapper, name).element.checked);
+export async function searchFor(wrapper: VueWrapper, text: string) {
+  await wrapper.get("main form[role=search] input[type=search]").setValue(text);
+  await flushPromises();
+}
+/** What the page says went wrong. */
+export const problem = (wrapper: VueWrapper) => wrapper.get("main [data-test=file-problem]").text();

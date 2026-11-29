@@ -2,7 +2,7 @@
 id: stores.E3.S6
 title: Select all, clear the selection, and retire many images at once
 epic: E3
-status: ready
+status: done
 ---
 
 ## Story
@@ -88,7 +88,8 @@ Then the page says the Props store has no images yet
 - The buttons sit in the search bar's actions, where Remove is today, in the order Select all, Clear selection, Retire, Remove. Each is hidden, not disabled, when it can't do anything (CLAUDE.md, "Simplicity"). Check the bar at 320px; on phones the buttons may wrap to a row of their own below the search.
 - "Clear selection" is a different button from the search's "Clear", which empties the search.
 - The retire dialog is the shared `StoreRetireDialog`, headed with the count rather than a name. Its date default, reason limit and messages come from E3.S3 (AC3, AC5, AC6) and need only a wiring check.
-- After a retire, focus goes to "Select all", which shows again once nothing is ticked.
+- After a retire, focus goes to "Select all", which shows again once nothing is ticked. Select all and Clear selection each hide themselves when pressed, so focus passes to the other, which takes its place (ux-reviewer, agreed 2026-11-29).
+- Requests for many images go a few at a time (six), so ticking a whole store doesn't flood the API; removing many shares this.
 - Decided by Nick Hirst, 2026-11-29:
   - The labels give the count, in the app's own words: "Retire 2 images" and "Remove 2 images", not "Retire All" or "Delete All".
   - Select all ticks only what the search shows.

@@ -6,7 +6,16 @@ import { thumbnailOf, thumbnails } from "@/components/production/ImageGrid.fixtu
 import { openProduction } from "@/services/production.ts";
 import { signInAs } from "@/services/sign-in.fixture.ts";
 import { useLocalSignIn } from "@/services/sign-in.ts";
-import { asked, serveStores, shownName } from "@/services/stores-api.fixture.ts";
+import {
+  asked,
+  checkbox,
+  problem,
+  searchFor,
+  serveStores,
+  shownName,
+  tick,
+  ticked,
+} from "@/services/stores-api.fixture.ts";
 
 // A store's checkboxes tick images to remove at once, from a button beside the search. How the
 // grid ticks, and how many are removed and focus moves, are their own tests'; these check the
@@ -41,24 +50,12 @@ async function openProps(permission = "stage") {
   return { wrapper, fetch, held, described };
 }
 
-const checkbox = (wrapper: VueWrapper, name: string) =>
-  thumbnailOf(wrapper, name).get<HTMLInputElement>("input[type=checkbox]");
-async function tick(wrapper: VueWrapper, ...names: string[]) {
-  for (const name of names) await checkbox(wrapper, name).setValue(true);
-}
-const ticked = (wrapper: VueWrapper) =>
-  thumbnails(wrapper).filter((name) => checkbox(wrapper, name).element.checked);
 const removeButton = (wrapper: VueWrapper) =>
   wrapper.find("main form[role=search] button[data-test=remove-selected]");
 async function chooseRemove(wrapper: VueWrapper) {
   await removeButton(wrapper).trigger("click");
   await flushPromises();
 }
-async function searchFor(wrapper: VueWrapper, text: string) {
-  await wrapper.get("main form[role=search] input[type=search]").setValue(text);
-  await flushPromises();
-}
-const problem = (wrapper: VueWrapper) => wrapper.get("main [data-test=file-problem]").text();
 
 describe("Ticking images in a store", () => {
   it("gives each tile a checkbox named for its image, with no Remove button until one's ticked", async () => {

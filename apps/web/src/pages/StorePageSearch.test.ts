@@ -7,7 +7,7 @@ import { aFile, chooseFiles } from "@/services/file-upload.fixture.ts";
 import { openProduction } from "@/services/production.ts";
 import { signInAs } from "@/services/sign-in.fixture.ts";
 import { useLocalSignIn } from "@/services/sign-in.ts";
-import { serveStores, shownName, view } from "@/services/stores-api.fixture.ts";
+import { searchFor, serveStores, shownName, view } from "@/services/stores-api.fixture.ts";
 
 // A store's search narrows its grid in the browser, as the Cast page's filters do its list.
 // How the filter bar counts and clears is its own test's.
@@ -46,10 +46,6 @@ async function openWardrobe(permission = "director") {
 
 const search = (wrapper: VueWrapper) => wrapper.get("main form[role=search] input[type=search]");
 const count = (wrapper: VueWrapper) => wrapper.get("main [data-test=count]");
-async function searchFor(wrapper: VueWrapper, text: string) {
-  await search(wrapper).setValue(text);
-  await flushPromises();
-}
 const viewerButton = (label: string) =>
   document.querySelector<HTMLButtonElement>(`.pswp__button[aria-label='${label}']`);
 
