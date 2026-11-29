@@ -11,7 +11,7 @@ import { useConfirm } from "@/composables/useConfirm.ts";
 import { useExports } from "@/composables/useExports.ts";
 import { dropThenRefocus, useFileRemoval } from "@/composables/useFileRemoval.ts";
 import { showPageTitle } from "@/router/index.ts";
-import { goneSinceLoaded, openOrDownload } from "@/services/file-open.ts";
+import { goneSinceLoaded, manyProblem, openOrDownload } from "@/services/file-open.ts";
 import { loadData, refusalMessage } from "@/services/load-data.ts";
 import {
   storeImageLinkPath,
@@ -25,8 +25,9 @@ import { downloadStoreCatalogue } from "@/services/word-export.ts";
 import { opensInBrowser, sortFiles } from "@/utils/file-display.ts";
 import { counted, textMatches } from "@/utils/filter.ts";
 import { icons } from "@/utils/icons.ts";
+import { sendEach } from "@/utils/send-each.ts";
 import { storeImageEditFrom } from "@/utils/store-image-edit.ts";
-import { retirementFrom } from "@/utils/store-retirement.ts";
+import { inStoreFirst, retirementFrom } from "@/utils/store-retirement.ts";
 
 // One of the show's stores, from the shared list (stores FR3): its images in the gallery's
 // grid and viewer, from one request for their links (FR6), whichever production is open, as
@@ -37,8 +38,10 @@ import { retirementFrom } from "@/utils/store-retirement.ts";
 // (FR4, FR12, FR15, FR16, FR19, FR29 to FR32). A search above the grid narrows it, and the
 // viewer, to the images whose name or description holds what's typed, retired ones included,
 // in the browser (FR33). Their checkboxes tick images to remove at once, from a Remove button
-// beside the search, keeping ticked only what the search shows (FR35). Everyone can export a
-// store with images as a Word catalogue, built in the browser (FR20 to FR22, FR24; ADR 0022).
+// beside the search, keeping ticked only what the search shows (FR35), and to retire at once;
+// Select all ticks everything the search shows, and Clear selection unticks it (FR36).
+// Everyone can export a store with images as a Word catalogue, built in the browser (FR20 to
+// FR22, FR24; ADR 0022).
 
 const props = defineProps<{ store: StoreId }>();
 
@@ -49,15 +52,25 @@ type State = { status: "loading" } | { status: "error" } | { status: "loaded"; l
 
 const state = ref<State>({ status: "loading" });
 const title = computed(() => storeTitle(props.store));
+// What each image shows, as what's ticked is counted: "Retire 2 props".
+const item = computed(() => stores[props.store].item);
 // Why the last image chosen in the viewer didn't open, download or delete, or the last upload
 // failed.
 const problem = ref<string>();
 const { deleting, remove: removeFile, removeMany } = useFileRemoval();
 // The images ticked, in the grid's order, for this visit to this store only.
 const ticked = ref<string[]>([]);
-// The image whose dialog is open, editing or retiring it, and the button it was opened from,
-// which has focus again once it closes.
-const editing = shallowRef<{ dialog: "edit" | "retire"; image: Described; from: HTMLElement }>();
+// The dialog open, editing or retiring an image or retiring the ticked ones, and the button it
+// was opened from, which has focus again once it closes.
+const editing = shallowRef<
+  | { dialog: "edit" | "retire"; image: Described; from: HTMLElement }
+  | { dialog: "retire-ticked"; from: HTMLElement }
+>();
+// The image the open dialog edits or retires, if it's for one.
+const editedName = () => {
+  const open = editing.value;
+  return open && "image" in open ? open.image.name : undefined;
+};
 const saving = ref(false);
 // Why what's typed can't be saved, by field, and why the last save failed.
 const fieldErrors = ref<Partial<Record<Field, string>>>({});
@@ -73,6 +86,33 @@ const found = computed(() =>
     ? state.value.links.filter((link) => textMatches(searched.value, link.name, link.description))
     : [],
 );
+// The ticked images still in store, which Retire counts.
+const tickedInStore = computed(() => {
+  const names = new Set(ticked.value);
+  return found.value
+    .filter((link) => names.has(link.name) && !link.retired)
+    .map(({ name }) => name);
+});
+const allTicked = computed(() => {
+  const names = new Set(ticked.value);
+  return found.value.every((link) => names.has(link.name));
+});
+// Each hides the button pressed: focus goes to the one shown in its place.
+async function selectAll() {
+  // In the grid's order, as ticking one at a time keeps them.
+  ticked.value = inStoreFirst(found.value).map(({ name }) => name);
+  await focusAction("clear-selection");
+}
+async function clearSelection() {
+  ticked.value = [];
+  await focusAction("select-all");
+}
+// One of the buttons beside the search, once shown, or the search if it isn't.
+async function focusAction(action: string) {
+  await nextTick();
+  (document.querySelector<HTMLElement>(`main [data-test=${action}]`) ?? searchField.value)?.focus();
+}
+
 // A search, or an image gone, unticks what's no longer shown.
 watch(found, (shown) => {
   const names = new Set(shown.map((link) => link.name));
@@ -162,7 +202,7 @@ async function removeTicked(event: MouseEvent) {
     path: storeImagePath(store, name),
     icon: controlOf(name, "[data-test=delete]") ?? undefined,
   }));
-  const removal = await removeMany(files, "image", event, (names) => drop(store, names)());
+  const removal = await removeMany(files, item.value, event, (names) => drop(store, names)());
   if (!removal || props.store !== store) return;
   problem.value = removal.problem;
   if (removal.gone) await load();
@@ -178,6 +218,12 @@ function startEditing(dialog: "edit" | "retire", image: Described, from: HTMLEle
   fieldErrors.value = {};
   editError.value = "";
   editing.value = { dialog, image, from };
+}
+
+function startRetiringTicked(event: MouseEvent) {
+  if (!(event.currentTarget instanceof HTMLElement)) return;
+  fieldErrors.value = {};
+  editing.value = { dialog: "retire-ticked", from: event.currentTarget };
 }
 
 // Closes the dialog first: until it has gone, the page behind it can't take focus. Gives back
@@ -243,7 +289,7 @@ async function goneWhileEditing(store: StoreId, name: string) {
 // the grid catches up with storage, which links it under its new name; a name already in the
 // store is refused on its field.
 async function save(typedName: string, typedDescription: string) {
-  const name = editing.value?.image.name;
+  const name = editedName();
   if (name === undefined) return;
   const edit = storeImageEditFrom(name, typedName, typedDescription);
   fieldErrors.value = edit.ok ? {} : { name: edit.nameError };
@@ -280,7 +326,7 @@ async function save(typedName: string, typedDescription: string) {
 // For everyone, keeping the image (FR29, FR30). The grid catches up with the API, and focus
 // goes to the image, now at the end of the grid.
 async function retire(on: string, typedReason: string) {
-  const name = editing.value?.image.name;
+  const name = editedName();
   if (name === undefined) return;
   const retirement = retirementFrom(on, typedReason);
   fieldErrors.value = retirement.ok ? {} : retirement.errors;
@@ -297,6 +343,28 @@ async function retire(on: string, typedReason: string) {
       controlOf(name, ".thumb-open")?.focus();
     },
   );
+}
+
+// For everyone, every ticked image in store at once, with one date and reason (FR36). Those
+// that couldn't be retired stay ticked; any deleted since the page loaded say so. The grid
+// catches up with the API, and focus goes to Select all, or to Retire while some are left.
+// A store switched to meanwhile isn't this one.
+async function retireTicked(on: string, typedReason: string) {
+  const retirement = retirementFrom(on, typedReason);
+  fieldErrors.value = retirement.ok ? {} : retirement.errors;
+  if (!retirement.ok) return;
+  const store = props.store;
+  saving.value = true;
+  const { gone, failed } = await sendEach(tickedInStore.value, (name) =>
+    sendJson(storeRetirementPath(store, name), "PUT", retirement.request),
+  );
+  saving.value = false;
+  if (props.store !== store) return;
+  await stopEditing();
+  ticked.value = failed;
+  problem.value = manyProblem("retire", item.value, gone, failed.length);
+  await load();
+  await focusAction(failed.length > 0 ? "retire-selected" : "select-all");
 }
 
 // For everyone, once confirmed (FR32): the image goes back among the others in name order.
@@ -372,6 +440,8 @@ function controlOf(name: string, selector: string) {
         :shown="found.length"
         :total="state.links.length"
         :filtered="searching"
+        :selection-label="`${counted(ticked.length, item)} selected`"
+        :selectable="canChangeStore(store)"
         @clear="searched = ''"
       >
         <div class="field">
@@ -384,15 +454,37 @@ function controlOf(name: string, selector: string) {
             type="search"
           />
         </div>
-        <template #actions>
+        <template v-if="canChangeStore(store)" #actions>
+          <button v-if="!allTicked" type="button" data-test="select-all" @click="selectAll">
+            Select all
+          </button>
+        </template>
+        <template v-if="canChangeStore(store) && ticked.length > 0" #selection>
           <button
-            v-if="ticked.length > 0"
+            type="button"
+            class="icon-button"
+            data-test="clear-selection"
+            aria-label="Clear selection"
+            data-tooltip="Clear selection"
+            @click="clearSelection"
+          >
+            <FontAwesomeIcon :icon="icons.clearSelection" />
+          </button>
+          <button
+            v-if="tickedInStore.length > 0"
+            type="button"
+            data-test="retire-selected"
+            @click="startRetiringTicked"
+          >
+            Retire {{ counted(tickedInStore.length, item) }}
+          </button>
+          <button
             type="button"
             data-test="remove-selected"
             :disabled="deleting"
             @click="removeTicked"
           >
-            Remove {{ counted(ticked.length, "image") }}
+            Remove {{ counted(ticked.length, item) }}
           </button>
         </template>
       </FilterBar>
@@ -434,11 +526,20 @@ function controlOf(name: string, selector: string) {
     <StoreRetireDialog
       v-if="editing?.dialog === 'retire'"
       :key="editing.image.name"
-      :name="editing.image.name"
+      :what="editing.image.name"
       :saving="saving"
       :errors="fieldErrors"
       :error="editError"
       @save="retire"
+      @cancel="finishEditing"
+    />
+    <StoreRetireDialog
+      v-if="editing?.dialog === 'retire-ticked'"
+      :what="counted(tickedInStore.length, item)"
+      :saving="saving"
+      :errors="fieldErrors"
+      error=""
+      @save="retireTicked"
       @cancel="finishEditing"
     />
   </template>

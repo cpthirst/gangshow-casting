@@ -25,7 +25,7 @@ Then it says who can change the Scenery, Props and Wardrobe stores, read from th
 
 ### AC4: It says what can be done there
 Given the Help entry for the store page
-Then it mentions adding many photos at once, the pencil for a name and description, retiring and restoring an item, searching the store, removing many at once, and the Word catalogue of four photos to a page with retired items last
+Then it mentions adding many photos at once, the pencil for a name and description, retiring and restoring an item, searching the store, selecting all and removing or retiring many at once, and the Word catalogue of four photos to a page with retired items last
 
 ### AC5: It repeats the safeguarding rule
 Given the Help entry for the store page
@@ -56,7 +56,7 @@ Then Help opens at the overview's entry
 ## Notes
 
 - FRs: FR25
-- Depends on: stores.E4.S3, stores.E3.S4
+- Depends on: stores.E4.S3, stores.E3.S4, stores.E3.S6
 - Help lives in `apps/web/src/utils/help.ts`; the who-can-change line comes from the shared list of stores, as departments' lines come from `whoCanChangeLine` (CLAUDE.md, "Say a thing once").
 - Check structure, not wording (CLAUDE.md, "Don't pin content"), except AC5, which is safeguarding.
 - It changes the Help page's code, so it is test-first, not a documentation story.

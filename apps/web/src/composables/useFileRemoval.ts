@@ -1,7 +1,8 @@
 import { nextTick, readonly, ref } from "vue";
-import { type FileOutcome, goneSinceLoaded } from "@/services/file-open.ts";
+import { type FileOutcome, goneSinceLoaded, manyProblem } from "@/services/file-open.ts";
 import { apiFetch } from "@/services/sign-in.ts";
 import { counted } from "@/utils/filter.ts";
+import { sendEach } from "@/utils/send-each.ts";
 import { controlOf, useConfirm } from "./useConfirm.ts";
 
 // Where focus goes once the last icon of its kind has gone: the upload button, or else the
@@ -59,21 +60,19 @@ export function useFileRemoval() {
     const goAhead = `Remove ${files.length === 1 ? noun : `${noun}s`}`;
     if (!(await askToConfirm(question, goAhead, control))) return undefined;
     deleting.value = true;
-    const codes = await Promise.all(files.map((file) => sendDelete(file.path)));
+    const { gone, failed } = await sendEach(files, (file) =>
+      apiFetch(file.path, { method: "DELETE" }),
+    );
     deleting.value = false;
-    const gone = files.filter((_, at) => codes[at] === 404);
-    const failed = files.filter((_, at) => codes[at] !== 204 && codes[at] !== 404);
     const dropped = files.filter((file) => !failed.includes(file));
     if (dropped.length > 0) {
       const names = dropped.map((file) => file.name);
       await dropThenRefocus(dropped[0]?.icon, TRASH_ICONS, () => drop(names));
     }
-    const problems = [
-      ...gone.map((file) => goneSinceLoaded(file.name).problem),
-      ...(failed.length > 0 ? [`Couldn't remove ${counted(failed.length, noun)}. Try again.`] : []),
-    ];
-    if (problems.length === 0) return {};
-    return { problem: problems.join(" "), ...(gone.length > 0 && { gone: true }) };
+    const names = gone.map((file) => file.name);
+    const problem = manyProblem("remove", noun, names, failed.length);
+    if (problem === undefined) return {};
+    return { problem, ...(gone.length > 0 && { gone: true }) };
   }
 
   return { deleting: readonly(deleting), remove, removeMany };

@@ -6,13 +6,14 @@ import { useFieldIds } from "@/composables/useFieldIds.ts";
 import { todayInUk } from "@/utils/dates.ts";
 import FormDialog from "./FormDialog.vue";
 
-// Retiring one of a store's images, in a dialog opened from its Retire button (stores FR29,
-// FR30): the Date retired, today unless changed, and the Reason, which takes a description's
-// 300 characters. name: the image's; errors: why what's typed can't be saved, by field; error:
+// Retiring one of a store's images, from its Retire button, or the images ticked, from Retire
+// beside the search (stores FR29, FR30, FR36), in a dialog of the Date retired, today unless
+// changed, and the Reason, which takes a description's 300 characters. what: the image's name,
+// or how many ("2 images"); errors: why what's typed can't be saved, by field; error:
 // why the last save failed, if it did. Saving and cancelling are the page's to handle, which
 // closes it.
 const props = defineProps<{
-  name: string;
+  what: string;
   saving: boolean;
   errors: Partial<Record<"on" | "reason", string>>;
   error: string;
@@ -26,7 +27,7 @@ const { idFor, errorFor, invalid } = useFieldIds<"on" | "reason">(computed(() =>
 
 <template>
   <FormDialog
-    :title="`Retire ${name}`"
+    :title="`Retire ${what}`"
     :saving="saving"
     :error="error"
     @save="emit('save', on, reason)"

@@ -18,13 +18,17 @@ import { UploadedFileName } from "./file-name.ts";
 export const storeIds = ["scenery", "props", "wardrobe"] as const satisfies readonly DepartmentId[];
 export type StoreId = (typeof storeIds)[number];
 
-/** A store: who may change it, and what its upload area says its images must be. */
+/** A store: who may change it, what its upload area says its images must be, and what each of
+ *  its images shows. */
 export interface Store {
   /** Any one of these allows a change, as well as an admin. */
   changedBy: AnyOf;
   /** The rule against photos of cast members, which stands in for checking each image
    *  (ADR 0010). */
   uploadRule: string;
+  /** What each image shows, in the singular, as its page counts what's ticked: "prop", so
+   *  "Retire 2 props". */
+  item: string;
 }
 
 /**
@@ -36,11 +40,17 @@ export const stores: Readonly<Record<StoreId, Store>> = {
   scenery: {
     changedBy: [STAGE_GROUP],
     uploadRule: "Scenery and set images only: no photos of cast members.",
+    item: "set",
   },
-  props: { changedBy: [STAGE_GROUP], uploadRule: "Props images only: no photos of cast members." },
+  props: {
+    changedBy: [STAGE_GROUP],
+    uploadRule: "Props images only: no photos of cast members.",
+    item: "prop",
+  },
   wardrobe: {
     changedBy: [WARDROBE_GROUP],
     uploadRule: "Costume designs and images only: no photos of cast members.",
+    item: "costume",
   },
 };
 

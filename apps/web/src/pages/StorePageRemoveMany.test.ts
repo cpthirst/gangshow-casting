@@ -6,7 +6,16 @@ import { thumbnailOf, thumbnails } from "@/components/production/ImageGrid.fixtu
 import { openProduction } from "@/services/production.ts";
 import { signInAs } from "@/services/sign-in.fixture.ts";
 import { useLocalSignIn } from "@/services/sign-in.ts";
-import { asked, serveStores, shownName } from "@/services/stores-api.fixture.ts";
+import {
+  asked,
+  checkbox,
+  problem,
+  searchFor,
+  serveStores,
+  shownName,
+  tick,
+  ticked,
+} from "@/services/stores-api.fixture.ts";
 
 // A store's checkboxes tick images to remove at once, from a button beside the search. How the
 // grid ticks, and how many are removed and focus moves, are their own tests'; these check the
@@ -41,24 +50,12 @@ async function openProps(permission = "stage") {
   return { wrapper, fetch, held, described };
 }
 
-const checkbox = (wrapper: VueWrapper, name: string) =>
-  thumbnailOf(wrapper, name).get<HTMLInputElement>("input[type=checkbox]");
-async function tick(wrapper: VueWrapper, ...names: string[]) {
-  for (const name of names) await checkbox(wrapper, name).setValue(true);
-}
-const ticked = (wrapper: VueWrapper) =>
-  thumbnails(wrapper).filter((name) => checkbox(wrapper, name).element.checked);
 const removeButton = (wrapper: VueWrapper) =>
-  wrapper.find("main form[role=search] button[data-test=remove-selected]");
+  wrapper.find("main .selection-bar button[data-test=remove-selected]");
 async function chooseRemove(wrapper: VueWrapper) {
   await removeButton(wrapper).trigger("click");
   await flushPromises();
 }
-async function searchFor(wrapper: VueWrapper, text: string) {
-  await wrapper.get("main form[role=search] input[type=search]").setValue(text);
-  await flushPromises();
-}
-const problem = (wrapper: VueWrapper) => wrapper.get("main [data-test=file-problem]").text();
 
 describe("Ticking images in a store", () => {
   it("gives each tile a checkbox named for its image, with no Remove button until one's ticked", async () => {
@@ -80,10 +77,10 @@ describe("Ticking images in a store", () => {
     const { wrapper } = await openProps();
 
     await tick(wrapper, "crown.jpg");
-    expect(removeButton(wrapper).text()).toBe("Remove 1 image");
+    expect(removeButton(wrapper).text()).toBe("Remove 1 prop");
 
     await tick(wrapper, "lantern.png");
-    expect(removeButton(wrapper).text()).toBe("Remove 2 images");
+    expect(removeButton(wrapper).text()).toBe("Remove 2 props");
   });
 
   it("hides Remove once the last is unticked", async () => {
@@ -111,7 +108,7 @@ describe("Ticking images in a store", () => {
     await tick(wrapper, "crown.jpg", "lantern.png");
 
     await searchFor(wrapper, "crown");
-    expect(removeButton(wrapper).text()).toBe("Remove 1 image");
+    expect(removeButton(wrapper).text()).toBe("Remove 1 prop");
 
     await searchFor(wrapper, "");
     expect(ticked(wrapper)).toEqual(["crown.jpg"]);
@@ -136,7 +133,7 @@ describe("Removing the ticked images", () => {
     await tick(wrapper, "crown.jpg", "lantern.png");
 
     await chooseRemove(wrapper);
-    expect(confirmDialog.confirmation()?.question).toBe("Remove 2 images? This can't be undone.");
+    expect(confirmDialog.confirmation()?.question).toBe("Remove 2 props? This can't be undone.");
     await confirmDialog.cancelConfirmation();
 
     expect(asked(fetch, (url) => url.includes("/images?"))).toEqual([]);
@@ -209,6 +206,6 @@ describe("Removing the ticked images", () => {
 
     expect(held.props).toEqual(["barrel.jpg", "lantern.png", "throne.jpg"]);
     expect(ticked(wrapper)).toEqual(["lantern.png"]);
-    expect(problem(wrapper)).toBe("Couldn't remove 1 image. Try again.");
+    expect(problem(wrapper)).toBe("Couldn't remove 1 prop. Try again.");
   });
 });

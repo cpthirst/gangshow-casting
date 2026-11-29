@@ -1,4 +1,5 @@
 import { ItemFileLink } from "@app/shared";
+import { counted } from "@/utils/filter.ts";
 import { downloadFrom, openFileTab } from "./file-link.ts";
 import { loadData } from "./load-data.ts";
 
@@ -14,6 +15,16 @@ export const goneSinceLoaded = (name: string): FileOutcome => ({
   problem: `${name} isn't there any more.`,
   gone: true,
 });
+
+/** What a change to many files says of those deleted since the page loaded, and of those it
+ *  couldn't change ("Couldn't retire 2 images. Try again."); undefined if all went well. */
+export function manyProblem(verb: string, noun: string, gone: readonly string[], failed: number) {
+  const problems = [
+    ...gone.map((name) => goneSinceLoaded(name).problem),
+    ...(failed > 0 ? [`Couldn't ${verb} ${counted(failed, noun)}. Try again.`] : []),
+  ];
+  return problems.length > 0 ? problems.join(" ") : undefined;
+}
 
 /**
  * Opens a file in a new tab, or downloads it, through the short-lived link the API gives at

@@ -15,6 +15,7 @@
   --excel: #107c41; /* 5.3:1 */
   --pdf: #fa0f00; /* 4.1:1 */
   --powerpoint: #d35230; /* 4.2:1 */
+  --divider: #c4c4c4; /* hairlines between parts of a page, and the casting grid's cell lines */
   --not-in-item: #8a8a8a; /* timeline dot, not in it: 3.45:1 on white (3:1 needed) */
   --sidebar-width: 15rem;
 
@@ -904,7 +905,9 @@ main a {
   gap: 0.25rem;
 }
 
-.filter-bar button {
+/* The filters' buttons, and the selection bar's beside its icon, as one family of pills. */
+.filter-bar button,
+.selection-bar button:not(.icon-button) {
   padding: 0.5rem 1rem;
   border: 2px solid var(--text);
   border-radius: 999px;
@@ -915,7 +918,8 @@ main a {
   cursor: pointer;
 }
 
-.filter-bar button:disabled {
+.filter-bar button:disabled,
+.selection-bar button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
@@ -946,6 +950,75 @@ main a {
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem 1rem;
+  }
+}
+
+/* Under the filters: the count, then, on a wide screen, the buttons for what's selected
+   (FilterBar). A selectable list keeps the row as tall as its buttons, so the first tick doesn't
+   push the list down. */
+.match-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin: 0 0 1rem;
+}
+
+.match-row .match-count {
+  margin: 0;
+}
+
+/* A hairline divides the search from what's done to the selection, beneath it. */
+.match-row.selectable {
+  /* The room kept is the buttons' own, beneath the hairline and its gap. */
+  box-sizing: content-box;
+  min-height: 2.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--divider);
+}
+
+.selection-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.selection-bar .icon-button {
+  margin: 0;
+}
+
+/* Phone: fixed to the foot of the screen, over the grid, its two text buttons sharing what the
+   icon leaves, each wrapping its words rather than the bar taking a second row. The page keeps
+   room below its last row, and for anything tabbed to, so nothing hides behind it. */
+@media (max-width: 767px) {
+  .match-row.selectable {
+    min-height: 0;
+    padding-top: 0;
+    border-top: none;
+  }
+
+  .selection-bar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 4;
+    padding: 0.5rem 1rem;
+    border-top: 1px solid var(--text);
+    background: var(--white);
+  }
+
+  .selection-bar button:not(.icon-button) {
+    flex: 1;
+    min-height: 2.75rem;
+  }
+
+  main:has(.selection-bar) {
+    padding-bottom: 5rem;
+  }
+
+  html:has(.selection-bar) {
+    scroll-padding-bottom: 5rem;
   }
 }
 
@@ -2250,7 +2323,7 @@ main a {
    Separate borders, not collapsed: a sticky cell keeps its own borders as it moves. */
 .casting-grid {
   --pinned-width: 5.5rem;
-  --grid-line: #c4c4c4;
+  --grid-line: var(--divider);
   border-collapse: separate;
   border-spacing: 0;
   border-top: 1px solid var(--grid-line);
