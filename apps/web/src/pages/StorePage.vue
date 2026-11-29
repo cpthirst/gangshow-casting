@@ -83,18 +83,20 @@ watch(found, (shown) => {
 
 const { running, failed, announcement, run, forget } = useExports<"catalogue">();
 const exportButton = useTemplateRef("exportButton");
+// How many images the last catalogue couldn't hold (FR23).
+const missed = ref(0);
 
 // The whole store, whatever the search shows, as it is in storage now.
-const exportCatalogue = () =>
-  run(
-    "catalogue",
-    {
-      make: () => downloadStoreCatalogue(props.store),
-      done: "Catalogue exported.",
-      use: "word-store-catalogue",
-    },
-    () => exportButton.value,
-  );
+function exportCatalogue() {
+  missed.value = 0;
+  const make = async () => {
+    const made = await downloadStoreCatalogue(props.store);
+    missed.value = made?.missed ?? 0;
+    return made !== undefined;
+  };
+  const done = "Catalogue exported.";
+  return run("catalogue", { make, done, use: "word-store-catalogue" }, () => exportButton.value);
+}
 
 let loads = 0;
 
@@ -120,6 +122,7 @@ watch(
     searched.value = "";
     ticked.value = [];
     forget("catalogue");
+    missed.value = 0;
     void load();
   },
   { immediate: true },
@@ -349,11 +352,14 @@ function controlOf(name: string, selector: string) {
           :disabled="running !== undefined"
           @click="exportCatalogue">
           <FontAwesomeIcon :icon="icons.exportWord" />
-          Export to Word
+          {{ running === "catalogue" ? "Exporting…" : "Export to Word" }}
         </button>
       </div>
       <p v-if="failed.catalogue" class="notice" role="alert" data-test="catalogue-error">
-        Couldn't export the catalogue. Try again.
+        Couldn't make the catalogue. Try again.
+      </p>
+      <p v-if="missed > 0" class="notice" role="alert" data-test="catalogue-missed">
+        {{ counted(missed, "image") }} couldn't be added to the catalogue.
       </p>
       <FilterBar
         label="Search the store"

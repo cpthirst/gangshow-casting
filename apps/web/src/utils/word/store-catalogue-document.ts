@@ -14,7 +14,7 @@ import {
   WidthType,
 } from "docx";
 import { dayOf } from "@/utils/dates.ts";
-import type { ImageSize } from "@/utils/image-size.ts";
+import { fitWithin } from "@/utils/print-size.ts";
 import {
   A4,
   CELL_SPACING,
@@ -32,11 +32,18 @@ import {
 // description beneath. Each page is headed with the show and the store, and numbered and dated
 // at its foot. Text goes in as plain runs, never as markup (ADR 0022).
 
-/** An image to show, with its picture if it's one Word can hold. */
+/** An image to show, with its picture as a JPEG; none for one that couldn't be had, which
+ *  leaves a blank space above its name. */
 export interface CatalogueImage {
   name: string;
   description?: string;
-  picture?: ImageSize & { data: Uint8Array };
+  picture?: Picture;
+}
+
+interface Picture {
+  data: Uint8Array;
+  width: number;
+  height: number;
 }
 
 // In twentieths of a point. Each row of two is half the page, less room for the paragraph Word
@@ -58,19 +65,17 @@ const linesOf = (description: string) =>
     .split(/\r?\n/)
     .reduce((lines, line) => lines + Math.max(1, Math.ceil(line.length / CHARACTERS_PER_LINE)), 0);
 
-/** The picture's size in pixels: as large as the room left beside its words allows, never
- *  larger than it is, and never stretched. */
-function fitted({ width, height }: ImageSize, description: string | undefined) {
+/** The picture's size in pixels, as Word sizes them: as large as the room left beside its
+ *  words allows, never larger than it is, and never stretched. */
+function fitted(picture: Picture, description: string | undefined) {
   const textLines = 1 + (description === undefined ? 0 : linesOf(description));
-  const room = {
+  return fitWithin(picture, {
     width: Math.floor((QUARTER.width - 2 * CELL_MARGIN) / TWIPS_PER_PIXEL),
     height: Math.floor(
       (QUARTER.height - 2 * CELL_MARGIN - PICTURE_SPACING.after - textLines * LINE_HEIGHT) /
         TWIPS_PER_PIXEL,
     ),
-  };
-  const scale = Math.min(1, room.width / width, room.height / height);
-  return { width: Math.round(width * scale), height: Math.round(height * scale) };
+  });
 }
 
 const quarter = (paragraphs: Paragraph[]) =>
@@ -101,7 +106,7 @@ const imageQuarter = ({ name, description, picture }: CatalogueImage) =>
             spacing: PICTURE_SPACING,
             children: [
               new ImageRun({
-                type: picture.type,
+                type: "jpg",
                 data: picture.data,
                 transformation: fitted(picture, description),
               }),

@@ -29,20 +29,23 @@ export function serveStores({
   held = twoInScenery(),
   described = {},
   retired = {},
+  pictures = {},
 }: {
   failing?: string;
   gone?: string;
   held?: Record<string, string[]>;
   described?: Record<string, string>;
   retired?: Record<string, StoreImageRetirement>;
+  /** Images' files by name, where they aren't STORED_PICTURE. */
+  pictures?: Record<string, Uint8Array<ArrayBuffer>>;
 } = {}) {
   vi.stubGlobal("XMLHttpRequest", StandInXhr);
   const fetch = vi.fn(async (url: string, init?: RequestInit) => {
     if (url === STORAGE) return stored(held, init?.body);
     if (url.startsWith(`${STORAGE}stores/`)) {
-      return url === linkTo(gone ?? "")
-        ? new Response(null, { status: 403 })
-        : new Response(STORED_PICTURE);
+      const name = decodeURIComponent(url.slice(`${STORAGE}stores/`.length).split("?")[0] ?? "");
+      if (name === gone) return new Response(null, { status: 403 });
+      return new Response(pictures[name] ?? STORED_PICTURE);
     }
     const [, store = "", ask] =
       /^\/api\/stores\/([\w-]+)\/(image-links|image-link\?.*|images\?.*|retirements\?.*|uploads)$/.exec(

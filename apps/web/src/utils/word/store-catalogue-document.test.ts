@@ -1,7 +1,6 @@
 import { Packer } from "docx";
 import { describe, expect, it } from "vitest";
-import { gifOf, jpgOf, pngOf } from "@/utils/image.fixture.ts";
-import { imageSize } from "@/utils/image-size.ts";
+import { jpgOf } from "@/utils/image.fixture.ts";
 import {
   cellContents,
   defaultFooters,
@@ -9,24 +8,28 @@ import {
   documentXml,
   logoBytes,
   pageOf,
-  readDocx,
   rowHeights,
 } from "./docx.fixture.ts";
 import { type CatalogueImage, storeCatalogueDocument } from "./store-catalogue-document.ts";
-import { TEXT_WIDTH } from "./word-styles.ts";
+import { LINE_HEIGHT, TEXT_WIDTH } from "./word-styles.ts";
 
-// Made-up images, sized as a test needs them: rope tall and wheel wide.
-const image = (name: string, data: Uint8Array, description?: string): CatalogueImage => {
-  const size = imageSize(data);
-  return { name, ...(description && { description }), ...(size && { picture: { ...size, data } }) };
-};
+// Made-up images, as the export shrinks them to JPEGs: rope tall and wheel wide.
+const image = (
+  name: string,
+  [width, height]: [number, number],
+  description?: string,
+): CatalogueImage => ({
+  name,
+  ...(description && { description }),
+  picture: { data: jpgOf(width, height), width, height },
+});
 const props: CatalogueImage[] = [
-  image("barrel.jpg", jpgOf(800, 600)),
-  image("crown.jpg", jpgOf(800, 600), "Gold, child's size"),
-  image("lantern.png", pngOf(600, 600)),
-  image("rope.jpg", jpgOf(500, 2000)),
-  image("throne.jpg", jpgOf(600, 800), "Painted wood, heavy"),
-  image("wheel.gif", gifOf(3000, 400)),
+  image("barrel.jpg", [450, 338]),
+  image("crown.jpg", [450, 338], "Gold, child's size"),
+  image("lantern.png", [450, 450]),
+  image("rope.jpg", [163, 650], "Hemp, 20 metres, frayed at one end"),
+  image("throne.jpg", [450, 600], "Painted wood, heavy"),
+  image("wheel.gif", [450, 60]),
 ];
 
 const MADE = new Date(2026, 10, 28, 10, 0);
@@ -94,21 +97,51 @@ describe("a store's catalogue", () => {
     ]);
   });
 
-  it("fits each image within its quarter in its own shape", async () => {
+  it("fits each image within its quarter in its own shape, leaving room for its words", async () => {
     const file = await catalogueOf();
     const [height = 0] = rowHeights(file);
+    // The quarter's own margins, as a cell pads its contents.
+    const margins = 2 * 120;
 
-    for (const [name, width, tall] of [
-      ["rope.jpg", 500, 2000],
-      ["wheel.gif", 3000, 400],
-    ] as const) {
-      const [picture] = quarterOf(file, name)?.pictures ?? [];
-      expect(picture?.width).toBeLessThanOrEqual(TEXT_WIDTH / 2);
-      expect(picture?.height).toBeLessThanOrEqual(height);
+    for (const { name, picture } of props.filter(({ name }) => /^(rope|wheel)/.test(name))) {
+      const [shown] = quarterOf(file, name)?.pictures ?? [];
+      const lines = quarterOf(file, name)?.paragraphs.length ?? 0;
+      expect(shown?.width).toBeLessThanOrEqual(TEXT_WIDTH / 2 - margins);
+      expect((shown?.height ?? 0) + lines * LINE_HEIGHT + margins).toBeLessThanOrEqual(height);
       // To the nearest pixel, as Word sizes pictures.
-      const shape = (picture?.width ?? 0) / (picture?.height ?? 1);
-      expect(Math.abs(shape / (width / tall) - 1)).toBeLessThan(0.02);
+      const shape = (shown?.width ?? 0) / (shown?.height ?? 1);
+      expect(Math.abs(shape / ((picture?.width ?? 0) / (picture?.height ?? 1)) - 1)).toBeLessThan(
+        0.02,
+      );
     }
+  });
+
+  it("leaves a blank space above the name of an image it couldn't have", async () => {
+    const file = await catalogueOf([{ name: "well.png", description: "Wishing well" }]);
+
+    expect(quarterOf(file, "well.png")).toEqual({
+      pictures: [],
+      paragraphs: [
+        [expect.objectContaining({ text: "well.png", bold: true })],
+        [expect.objectContaining({ text: "Wishing well" })],
+      ],
+    });
+  });
+
+  it("stays under 25 MB for 200 phone photos at print size", async () => {
+    // Bigger than a print-size JPEG of a photo: at 450 by 650 and the export's quality, one
+    // comes to about 60 to 100 KB. Random bytes, so the document's zip can't shrink them.
+    const photo = (i: number): CatalogueImage => {
+      const data = new Uint8Array(110_000);
+      for (let at = 0; at < data.length; at += 65_536) {
+        crypto.getRandomValues(data.subarray(at, at + 65_536));
+      }
+      return { name: `photo-${i}.jpg`, picture: { data, width: 450, height: 650 } };
+    };
+
+    const file = await catalogueOf(Array.from({ length: 200 }, (_, i) => photo(i)));
+
+    expect(file.byteLength).toBeLessThan(25_000_000);
   });
 
   it("heads every page with the logo, the show and the store, and gives its number and the day it was made at its foot", async () => {
@@ -127,7 +160,7 @@ describe("a store's catalogue", () => {
   });
 
   it("writes descriptions as plain text, never as markup", async () => {
-    const file = await catalogueOf([image("crown.jpg", jpgOf(800, 600), "<b>bold</b>")]);
+    const file = await catalogueOf([image("crown.jpg", [450, 338], "<b>bold</b>")]);
 
     expect(quarterOf(file, "crown.jpg")?.paragraphs[1]).toEqual([
       expect.objectContaining({ text: "<b>bold</b>", bold: false }),
@@ -136,11 +169,12 @@ describe("a store's catalogue", () => {
   });
 
   it("keeps a description's line breaks", async () => {
-    const file = await catalogueOf([image("crown.jpg", jpgOf(800, 600), "Gold\nChild's size")]);
+    const file = await catalogueOf([image("crown.jpg", [450, 338], "Gold\nChild's size")]);
 
-    expect(readDocx(file).find((block) => block.kind === "table")).toEqual({
-      kind: "table",
-      rows: [{ header: false, cells: ["crown.jpgGoldChild's size", ""] }],
-    });
+    expect(quarterOf(file, "crown.jpg")?.paragraphs[1]?.map(({ text }) => text)).toEqual([
+      "Gold",
+      "Child's size",
+    ]);
+    expect(documentXml(file)).toMatch(/<w:t[^>]*>Gold<\/w:t><\/w:r><w:r>.*?<w:br\/>/s);
   });
 });

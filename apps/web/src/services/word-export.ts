@@ -1,9 +1,10 @@
 import { ItemImageLinks, type StoreId, storeTitle } from "@app/shared";
 import { sortFiles } from "@/utils/file-display.ts";
-import { imageSize } from "@/utils/image-size.ts";
 import type { ShowHalf } from "@/utils/overview.ts";
+import { PRINT_BOX } from "@/utils/print-size.ts";
 import type { PropsListHalf } from "@/utils/props.ts";
 import { exportFileName, saveFile } from "./export-file.ts";
+import { shrinkImage } from "./image-shrink.ts";
 import type { LatestCostumeSheets, LatestShow } from "./latest-show.ts";
 import { loadRequired } from "./load-data.ts";
 import { storeImageLinksPath } from "./production.ts";
@@ -52,33 +53,41 @@ export const downloadPropsList = (title: string, halves: PropsListHalf[], day = 
     exportFileName(title, day, "props list", "docx"),
   );
 
-/** A store's every image, in name order, each fetched through a fresh short-lived link, one at
- *  a time, straight from storage: never with the API's sign-in. One that can't be fetched
- *  throws. An image Word can't hold, such as a WebP, comes with no picture. */
+/** The image at a short-lived link, shrunk to print size; undefined if it can't be fetched,
+ *  straight from storage and never with the API's sign-in, or won't decode. */
+async function printedImage(url: string) {
+  try {
+    const res = await fetch(url);
+    return res.ok ? await shrinkImage(await res.blob(), PRINT_BOX) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** A store's every image, in name order, each through a fresh short-lived link. One at a time,
+ *  so only one full-size photo is ever held at once (stores FR23). */
 async function storeImages(store: StoreId) {
   const { links } = await loadRequired(storeImageLinksPath(store), ItemImageLinks);
   const images = [];
   for (const { name, description, url } of sortFiles(links)) {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = new Uint8Array(await res.arrayBuffer());
-    const size = imageSize(data);
-    images.push({
-      name,
-      ...(description && { description }),
-      ...(size && { picture: { ...size, data } }),
-    });
+    const picture = await printedImage(url);
+    images.push({ name, ...(description && { description }), ...(picture && { picture }) });
   }
   return images;
 }
 
-/** A store's catalogue, named for the store: "Props stores.docx". */
-export const downloadStoreCatalogue = (store: StoreId, day = new Date()) =>
-  save(
+/** A store's catalogue, named for the store: "Props stores.docx". Once saved, how many images
+ *  it couldn't hold; undefined if it couldn't be made. */
+export async function downloadStoreCatalogue(store: StoreId, day = new Date()) {
+  let missed = 0;
+  const saved = await save(
     async () => {
       const images = await storeImages(store);
+      missed = images.filter((image) => !image.picture).length;
       const { storeCatalogueFile } = await import("@/utils/word/store-catalogue-document.ts");
       return storeCatalogueFile(storeTitle(store), images, day);
     },
     `${storeTitle(store)}.docx`,
   );
+  return saved ? { missed } : undefined;
+}

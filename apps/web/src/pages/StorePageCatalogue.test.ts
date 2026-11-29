@@ -1,4 +1,4 @@
-import { enableAutoUnmount, type VueWrapper } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openAppAt } from "@/app.fixture.ts";
 import {
@@ -8,24 +8,30 @@ import {
   generateFrom,
   type SavedFile,
 } from "@/services/export-file.fixture.ts";
+import { standInCanvas } from "@/services/image-shrink.fixture.ts";
 import { openProduction } from "@/services/production.ts";
 import { signInAs } from "@/services/sign-in.fixture.ts";
 import { useLocalSignIn } from "@/services/sign-in.ts";
-import { STORED_PICTURE, serveStores } from "@/services/stores-api.fixture.ts";
+import { asked, linkTo, STORAGE, serveStores } from "@/services/stores-api.fixture.ts";
+import { jpgOf } from "@/utils/image.fixture.ts";
 import { cellContents } from "@/utils/word/docx.fixture.ts";
 
-// A store's Export to Word button (stores FR20, FR24): the catalogue's layout has tests of its
-// own, in store-catalogue-document.test.ts. Made-up images only.
+// A store's Export to Word button (stores FR20, FR23, FR24): the catalogue's layout has tests
+// of its own, in store-catalogue-document.test.ts, and the export's flow in
+// useExports.test.ts. Made-up images only.
 
 enableAutoUnmount(afterEach);
 
 const props = ["wheel.gif", "barrel.jpg", "crown.jpg"];
+const scenery = ["castle-backdrop.jpg", "throne.jpg", "well.png"];
 let saved: SavedFile[];
+let canvas: ReturnType<typeof standInCanvas>;
 
 beforeEach(() => {
   useLocalSignIn();
   openProduction(undefined);
   saved = catchDownloads();
+  canvas = standInCanvas();
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -35,8 +41,11 @@ afterEach(() => {
 });
 
 const exportButton = (wrapper: VueWrapper) =>
-  wrapper.findAll("main button").find((button) => button.text() === "Export to Word");
+  wrapper.find<HTMLButtonElement>("main .word-export-button");
 const exportCatalogue = (wrapper: VueWrapper) => generateFrom(wrapper, "Export to Word");
+const catalogueCells = async () => cellContents(await bytesOf(saved[0]?.file)).flat();
+const namesIn = (cells: Awaited<ReturnType<typeof catalogueCells>>) =>
+  cells.map((cell) => cell.paragraphs.map((runs) => runs[0]?.text));
 
 describe("A store's Word catalogue", () => {
   it("can be exported by someone with only Casting", async () => {
@@ -44,7 +53,7 @@ describe("A store's Word catalogue", () => {
     serveStores({ held: { scenery: [], props, wardrobe: [] } });
     const { wrapper } = await openAppAt("/stores/props");
 
-    expect(exportButton(wrapper)?.classes()).toContain("word-export-button");
+    expect(exportButton(wrapper).text()).toBe("Export to Word");
   });
 
   it("downloads as a Word document named for the store, every image in name order", async () => {
@@ -57,27 +66,106 @@ describe("A store's Word catalogue", () => {
     await exportCatalogue(wrapper);
 
     expect(saved.map(({ name }) => name)).toEqual(["Props stores.docx"]);
-    const cells = cellContents(await bytesOf(saved[0]?.file)).flat();
-    expect(cells.map((cell) => cell.paragraphs.map((runs) => runs[0]?.text))).toEqual([
+    expect(namesIn(await catalogueCells())).toEqual([
       ["barrel.jpg"],
       ["crown.jpg", "Gold, child's size"],
       ["wheel.gif"],
       [],
     ]);
-    expect(cells[0]?.pictures.map(({ bytes }) => bytes)).toEqual([STORED_PICTURE]);
-    expect(wrapper.get("[data-test=announcement]").text()).toBe("Catalogue exported.");
+    expect(exportUses()).toEqual([{ event: "export", export: "word-store-catalogue" }]);
   });
 
-  it("is recorded for the Usage page once it's made, and not when it fails", async () => {
-    serveStores({ held: { scenery: [], props, wardrobe: [] }, gone: "crown.jpg" });
-    const { wrapper } = await openAppAt("/stores/props");
+  it("holds each image shrunk to print size, leaving the stored image as it was", async () => {
+    const fetch = serveStores({
+      held: { scenery, props: [], wardrobe: [] },
+      pictures: { "castle-backdrop.jpg": jpgOf(4000, 3000) },
+    });
+    const { wrapper } = await openAppAt("/stores/scenery");
+
     await exportCatalogue(wrapper);
+
+    const [castle] = await catalogueCells();
+    expect(castle?.pictures.map(({ bytes }) => bytes)).toEqual([jpgOf(450, 338)]);
+    // Storage is only read: nothing is sent back to it, nor to the API.
+    const sent = fetch.mock.calls.filter(([, init]) => (init?.method ?? "GET") !== "GET");
+    expect(sent.filter(([url]) => url !== "/api/usage")).toEqual([]);
+  });
+
+  it("takes the images one at a time, each fetched only once the one before is shrunk", async () => {
+    const fetch = serveStores({ held: { scenery, props: [], wardrobe: [] } });
+    const { wrapper } = await openAppAt("/stores/scenery");
+
+    await exportCatalogue(wrapper);
+
+    const fetchedAt = (name: string) =>
+      fetch.mock.invocationCallOrder[fetch.mock.calls.findIndex(([url]) => url === linkTo(name))];
+    const decodedAt = canvas.decode.mock.invocationCallOrder;
+    expect(decodedAt).toHaveLength(3);
+    expect(fetchedAt("throne.jpg")).toBeGreaterThan(decodedAt[0] ?? Infinity);
+    expect(fetchedAt("well.png")).toBeGreaterThan(decodedAt[1] ?? Infinity);
+  });
+
+  it("shows that it's working, and can't be chosen again, until it's done", async () => {
+    serveStores({ held: { scenery, props: [], wardrobe: [] } });
+    const { wrapper } = await openAppAt("/stores/scenery");
+
+    await exportButton(wrapper).trigger("click");
+
+    expect(exportButton(wrapper).text()).toBe("Exporting…");
+    expect(exportButton(wrapper).attributes("disabled")).toBeDefined();
+    await vi.waitFor(() => expect(saved).toHaveLength(1));
+    await flushPromises();
+    expect(exportButton(wrapper).text()).toBe("Export to Word");
+    expect(asked(vi.mocked(fetch), (url) => url.startsWith(STORAGE))).toHaveLength(3);
+  });
+
+  it("leaves an image that can't be fetched its name and description beside a blank space, and says how many were missed", async () => {
+    serveStores({
+      held: { scenery, props: [], wardrobe: [] },
+      described: { "scenery/well.png": "Wishing well, wooden" },
+      gone: "well.png",
+    });
+    const { wrapper } = await openAppAt("/stores/scenery");
+
+    await exportCatalogue(wrapper);
+
+    const cells = await catalogueCells();
+    expect(namesIn(cells).slice(0, 3)).toEqual([
+      ["castle-backdrop.jpg"],
+      ["throne.jpg"],
+      ["well.png", "Wishing well, wooden"],
+    ]);
+    expect(cells.map((cell) => cell.pictures.length)).toEqual([1, 1, 0, 0]);
+    expect(wrapper.get("[data-test=catalogue-missed]").text()).toBe(
+      "1 image couldn't be added to the catalogue.",
+    );
+  });
+
+  it("counts an image that won't decode as missed", async () => {
+    serveStores({
+      held: { scenery, props: [], wardrobe: [] },
+      pictures: { "throne.jpg": new Uint8Array([1, 2, 3]) },
+    });
+    const { wrapper } = await openAppAt("/stores/scenery");
+
+    await exportCatalogue(wrapper);
+
+    expect((await catalogueCells()).map((cell) => cell.pictures.length)).toEqual([1, 0, 1, 0]);
+    expect(wrapper.find("[data-test=catalogue-missed]").exists()).toBe(true);
+  });
+
+  it("downloads nothing, and says to try again, if the store can't be read when it starts", async () => {
+    serveStores({ held: { scenery, props: [], wardrobe: [] } });
+    const { wrapper } = await openAppAt("/stores/scenery");
+    serveStores({ failing: "scenery" });
+
+    await exportCatalogue(wrapper);
+
+    expect(saved).toEqual([]);
     expect(exportUses()).toEqual([]);
-
-    serveStores({ held: { scenery: [], props, wardrobe: [] } });
-    await exportCatalogue(wrapper);
-
-    expect(exportUses()).toEqual([{ event: "export", export: "word-store-catalogue" }]);
+    expect(wrapper.get("[data-test=catalogue-error]").text()).toBe(
+      "Couldn't make the catalogue. Try again.",
+    );
   });
 
   it("isn't offered for a store with no images", async () => {
@@ -85,18 +173,6 @@ describe("A store's Word catalogue", () => {
     const { wrapper } = await openAppAt("/stores/wardrobe");
 
     expect(wrapper.find("[data-test=no-images]").exists()).toBe(true);
-    expect(exportButton(wrapper)).toBeUndefined();
-  });
-
-  it("says so when an image couldn't be fetched, and saves nothing", async () => {
-    serveStores({ held: { scenery: [], props, wardrobe: [] }, gone: "crown.jpg" });
-    const { wrapper } = await openAppAt("/stores/props");
-
-    await exportCatalogue(wrapper);
-
-    expect(saved).toEqual([]);
-    expect(wrapper.get("[data-test=catalogue-error]").text()).toBe(
-      "Couldn't export the catalogue. Try again.",
-    );
+    expect(exportButton(wrapper).exists()).toBe(false);
   });
 });
