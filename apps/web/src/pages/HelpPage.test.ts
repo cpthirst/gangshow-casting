@@ -56,6 +56,16 @@ async function followLink(wrapper: Wrapper, router: Wrapper["vm"]["$router"], pa
 beforeEach(useLocalSignIn);
 
 describe("Help page", () => {
+  it("has a section for the store pages saying who can change each store, linking to the Stores overview", async () => {
+    const { wrapper, router } = await openHelp();
+
+    const who = sectionFor(wrapper, "store").get("[data-test=who-can-change]").text();
+    for (const name of ["Scenery", "Props", "Wardrobe", "Stage", "admins"])
+      expect(who).toContain(name);
+    expect(who).not.toContain("Director");
+    expect(await followLink(wrapper, router, "store")).toBe("stores-overview");
+  });
+
   it("has a Running order section that links to the Running order page", async () => {
     const { wrapper, router } = await openHelp();
 
@@ -290,6 +300,8 @@ describe("Help page", () => {
         "An item's mic plot",
         "An item's wardrobe",
         "Cast flow",
+        "Stores overview",
+        "A store",
         "Productions",
         "Permissions",
       ]);

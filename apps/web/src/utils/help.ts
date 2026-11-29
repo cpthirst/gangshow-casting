@@ -6,13 +6,21 @@ import {
   gangOf,
   type Permission,
   Section,
+  type StoreId,
   sectionLabels,
   storeIds,
   stores,
 } from "@app/shared";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { CAST_FLOW_PLACES, UNTIMED_ITEM_MINUTES } from "./cast-flow.ts";
-import { departmentPages, listed, permissionNamesOf, whoCanChangeLine } from "./departments.ts";
+import {
+  departmentPages,
+  inOrder,
+  listed,
+  PERMISSION_NAMES,
+  permissionNamesOf,
+  whoCanChangeLine,
+} from "./departments.ts";
 import { icons } from "./icons.ts";
 import {
   type FilesDepartment,
@@ -22,12 +30,14 @@ import {
 } from "./item-files.ts";
 
 // Who can use an action, said the same way on every page (in-app-help FR5): everyone, admins
-// alone, or whoever the shared list says may change a department's pages.
-export type Access = "everyone" | "admins" | DepartmentId;
+// alone, whoever the shared list says may change a department's pages, or whoever it says may
+// change the store a store's page shows.
+export type Access = "everyone" | "admins" | DepartmentId | "store";
 
 export function accessLabel(access: Access) {
   if (access === "everyone") return "Everyone";
   if (access === "admins") return "Admins only";
+  if (access === "store") return "Accounts that can change the store, and admins";
   return `Accounts with ${listed(permissionNamesOf(access), "or")}, and admins`;
 }
 
@@ -43,7 +53,8 @@ export interface HelpLine {
 }
 
 export interface PageHelp {
-  /** The page's route name, exactly as in the router: the Help page links to it by name. */
+  /** The page's route name, exactly as in the router: the Help page links to it by name. Pages
+   *  that share one entry (the stores) share a name, and link through reachedFrom. */
   page: string;
   title: string;
   /** A line about the page as a whole, before its actions. */
@@ -534,6 +545,79 @@ export const pageHelp: PageHelp[] = [
       },
     ],
   },
+  // Stores belong to the show, not a production (stores FR1, ADR 0043).
+  {
+    page: "stores-overview",
+    acrossProductions: true,
+    title: "Stores overview",
+    summary:
+      "Every store, with how many images it holds. Stores belongs to the show, not to any production year, so it's the same whichever year is open.",
+    lines: [
+      {
+        name: "Open a store",
+        does: "Opens the store's page, with its photos.",
+        access: "everyone",
+      },
+    ],
+  },
+  // One entry for every store's page, as they all work alike (stores FR25).
+  {
+    page: "store",
+    changedBy: "store",
+    acrossProductions: true,
+    title: "A store",
+    summary:
+      "Photos of what the show keeps in store, such as its sets, props and costumes. They stay whichever show year is open. Never photograph cast members, or name them in a description or a reason for retiring.",
+    reachedFrom: { page: "stores-overview", title: "Stores overview" },
+    lines: [
+      {
+        icons: [icons.openInTab, icons.download],
+        name: "Photos",
+        does: "Choosing one opens it in a larger view, where you can swipe or step between the store's photos and zoom in. From there, Open shows it on its own in a new tab, and Download saves it under its name.",
+        access: "everyone",
+      },
+      {
+        name: "Add a file",
+        does: "Adds photos to the store, one or many at once, chosen with the button or dragged onto it. The page lists any it didn't upload and why.",
+        access: "store",
+      },
+      {
+        icons: [icons.edit],
+        name: "Edit",
+        does: "The pencil changes a photo's name and its description, which says what it shows.",
+        access: "store",
+      },
+      {
+        icons: [icons.retire],
+        name: "Retire",
+        does: "Marks something as no longer in store, with the date and a reason. It stays in the store, marked Retired, until Restore puts it back.",
+        access: "store",
+      },
+      {
+        name: "Search the store",
+        does: "Type part of a name or description to show only the photos that match, retired ones too. Clear shows them all again.",
+        access: "everyone",
+      },
+      {
+        icons: [icons.clearSelection],
+        name: "Select",
+        does: "Tick a photo's box, or Select all to tick every photo the search shows, then Retire or Remove them all at once. The cross clears the selection.",
+        access: "store",
+      },
+      {
+        icons: [icons.remove],
+        name: "Remove",
+        does: "Takes a photo out of the store, once you confirm. It can't be brought back.",
+        access: "store",
+      },
+      {
+        icons: [icons.exportWord],
+        name: "Export to Word",
+        does: "Saves the store as a Word catalogue, four photos to a page with their names and descriptions. Retired items come last, each with its date and reason.",
+        access: "everyone",
+      },
+    ],
+  },
   {
     page: "productions",
     changedBy: "admins",
@@ -560,6 +644,10 @@ export const pageHelp: PageHelp[] = [
     ],
   },
 ];
+
+/** The names of the permissions that change a store, in the order the Accounts page lists them. */
+const storePermissionNames = (store: StoreId) =>
+  inOrder(stores[store].changedBy).map((permission) => PERMISSION_NAMES[permission]);
 
 /** The stores a permission changes, from the shared list, to end its Permissions line
  *  (stores FR5): none, for a permission that changes none. */
@@ -595,9 +683,25 @@ export const permissionHelp = [
   },
 ];
 
-/** Who can change the page, for a page a department or admins alone own (simplify FR13). */
+/** Who can change each store, from the shared list: one sentence for the stores each set of
+ *  permissions changes (stores FR5). */
+function storesWhoCanChangeLine() {
+  const changers = (store: StoreId) => listed([...storePermissionNames(store), "admins"]);
+  const everyone = [...new Set(storeIds.map(changers))];
+  return everyone
+    .map((who) => {
+      const own = storeIds.filter((store) => changers(store) === who);
+      const names = listed(own.map((store) => departments[store].name));
+      return `Only ${who} can change the ${names} ${own.length > 1 ? "stores" : "store"}.`;
+    })
+    .join(" ");
+}
+
+/** Who can change the page, for a page a department, its store or admins alone own (simplify
+ *  FR13). */
 export function whoCanChange({ changedBy, title }: PageHelp) {
   if (changedBy === undefined) return undefined;
+  if (changedBy === "store") return storesWhoCanChangeLine();
   return changedBy === "admins"
     ? `Only admins can change the ${title.toLowerCase()}.`
     : whoCanChangeLine(changedBy);

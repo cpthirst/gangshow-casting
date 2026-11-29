@@ -18,6 +18,7 @@ import {
   twoInScenery,
   viewThrone,
 } from "@/services/stores-api.fixture.ts";
+import { helpFor } from "@/utils/help.ts";
 
 // The grid and viewer have tests of their own: these check a store's page is wired to them,
 // and stands apart from every production.
@@ -53,6 +54,16 @@ describe("The stores", () => {
 });
 
 describe("A store's page", () => {
+  it("has a help button that opens the store page's help", async () => {
+    serveStores();
+    const { wrapper } = await openAppAt("/stores/props");
+
+    await wrapper.get("main button.help-button").trigger("click");
+
+    const names = wrapper.findAll("dialog [data-test=help-name]").map((name) => name.text());
+    expect(names).toEqual(helpFor("store").lines.map(({ name }) => name));
+  });
+
   it("shows the store's images as thumbnails in name order, each named beneath, from one request", async () => {
     const fetch = serveStores();
     const { wrapper } = await openAppAt("/stores/scenery");

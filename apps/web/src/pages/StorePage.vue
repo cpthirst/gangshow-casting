@@ -3,6 +3,7 @@ import { departments, ItemImageLinks, type StoreId, stores, storeTitle } from "@
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { computed, nextTick, ref, shallowRef, useId, useTemplateRef, watch } from "vue";
 import FilterBar from "@/components/common/FilterBar.vue";
+import PageTitle from "@/components/common/PageTitle.vue";
 import FileUpload from "@/components/production/FileUpload.vue";
 import ImageGrid from "@/components/production/ImageGrid.vue";
 import StoreImageDialog from "@/components/production/StoreImageDialog.vue";
@@ -398,7 +399,7 @@ function controlOf(name: string, selector: string) {
 </script>
 
 <template>
-  <h1>{{ title }}</h1>
+  <PageTitle :title="title" help="store" help-label="Help for this store" help-title="Store help" />
   <p class="visually-hidden" role="status" data-test="announcement">{{ announcement }}</p>
   <p v-if="state.status === 'loading'">Loading…</p>
   <p v-else-if="state.status === 'error'" role="alert">Couldn't load the store's images.</p>

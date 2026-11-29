@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { json, openAppAt } from "@/app.fixture.ts";
 import { openProduction, openProductionYear } from "@/services/production.ts";
 import { useLocalSignIn } from "@/services/sign-in.ts";
+import { helpFor } from "@/utils/help.ts";
 
 enableAutoUnmount(afterEach);
 beforeEach(() => {
@@ -49,6 +50,16 @@ describe("The Stores overview", () => {
       ["Wardrobe", "No images"],
     ]);
     expect(storesAsked(fetch)).toEqual(["/api/stores/image-counts"]);
+  });
+
+  it("has a help button that opens the overview's help", async () => {
+    serveCounts();
+    const { wrapper } = await openAppAt("/stores/overview");
+
+    await wrapper.get("main button.help-button").trigger("click");
+
+    const names = wrapper.findAll("dialog [data-test=help-name]").map((name) => name.text());
+    expect(names).toEqual(helpFor("stores-overview").lines.map(({ name }) => name));
   });
 
   it("opens a store's page when it's chosen", async () => {

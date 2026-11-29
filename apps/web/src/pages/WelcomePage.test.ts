@@ -24,8 +24,8 @@ describe("Welcome page", () => {
     const { wrapper } = await openWelcome();
 
     const terms = wrapper.findAll("dt").map((term) => term.text());
-    expect(terms).toEqual(["Show", "Casting", "Production", "Admin"]);
-    const admin = wrapper.findAll("dd")[3];
+    expect(terms).toEqual(["Show", "Casting", "Production", "Stores", "Admin"]);
+    const admin = wrapper.findAll("dd")[4];
     expect(admin?.findAll("a").map((link) => [link.text(), link.attributes("href")])).toEqual([
       ["Accounts", "/admin/accounts"],
       ["Productions", "/admin/productions"],
@@ -44,6 +44,7 @@ describe("Welcome page", () => {
         "Show",
         "Casting",
         "Production",
+        "Stores",
       ]);
       expect(wrapper.find("[data-test=area-admin]").exists()).toBe(false);
       expect(wrapper.get(".welcome-areas").text()).not.toContain("Accounts");
@@ -71,6 +72,7 @@ describe("Welcome page", () => {
     ["show", "running-order"],
     ["casting", "casting-overview"],
     ["production", "production-overview"],
+    ["stores", "stores-overview"],
     ["admin", "accounts"],
   ])("takes the %s area's name to the first page in that menu group", async (area, first) => {
     const { wrapper, router } = await openWelcome();
@@ -93,6 +95,7 @@ describe("Welcome page", () => {
       "/casting/overview",
       "/casting/items",
       "/production/overview",
+      "/stores/overview",
       "/help",
     ]) {
       expect(hrefs).toContain(href);

@@ -20,7 +20,10 @@ const viewOnly = computed(() => {
   const { changedBy, acrossProductions } = page.value;
   // Everything about a past production is view only, even a page no one can change anyway.
   if (!acrossProductions && !isOpenProductionChangeable()) return true;
-  return changedBy !== undefined && !hasAccessToChange(changedBy);
+  // One entry is every store's, so it can't say which store is open: a store's page hides
+  // what its viewer can't change instead.
+  if (changedBy === undefined || changedBy === "store") return false;
+  return !hasAccessToChange(changedBy);
 });
 </script>
 

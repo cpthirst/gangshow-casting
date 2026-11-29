@@ -61,6 +61,16 @@ import { isAdmin } from "@/services/sign-in.ts";
         Wardrobe lets someone change that department's pages, and Director lets them change
         every department's.
       </dd>
+      <dt>
+        <!-- The first page in the group: the menu opens the group when it arrives. -->
+        <RouterLink :to="{ name: 'stores-overview' }" data-test="area-stores">Stores</RouterLink>
+      </dt>
+      <dd>
+        Photos of what the show keeps in store, from one show to the next: its scenery, props and
+        costumes. The <RouterLink :to="{ name: 'stores-overview' }">Overview</RouterLink> lists
+        each store, and each store's page holds its photos and exports them as a Word catalogue.
+        They stay the same whichever year is open.
+      </dd>
       <template v-if="isAdmin">
         <dt>
           <!-- The first page in the group: the menu opens the group when it arrives. -->
