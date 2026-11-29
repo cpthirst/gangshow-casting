@@ -176,4 +176,68 @@ describe("The file departments' Help", () => {
     expect(remove).toMatch(/thumbnail/);
     expect(remove).toMatch(/can't be brought back/);
   });
+
+  it.each(["scenery-item", "sfx-item", "wardrobe-item"])(
+    "says the %s page takes many files at once",
+    (page) => {
+      const add = linesOf(page).find(({ name }) => name === "Add a file")?.does;
+
+      expect(add).toMatch(/many at once/);
+    },
+  );
+});
+
+describe("The store page's Help", () => {
+  const help = helpFor("store");
+
+  it("is one entry for every store's page", () => {
+    expect(pageHelp.filter(({ page }) => page === "store")).toHaveLength(1);
+  });
+
+  it("says the store holds photos, which stay whichever year is open", () => {
+    expect(help.summary).toMatch(/in store/);
+    expect(help.summary).toMatch(/year/);
+  });
+
+  it("says who can change each store, as the shared list of stores says", () => {
+    expect(whoCanChange(help)).toBe(
+      "Only Stage and admins can change the Scenery store. Only Tech and admins can change the Props store. Only Wardrobe and admins can change the Wardrobe store.",
+    );
+  });
+
+  it("labels each change with whoever can change the store", () => {
+    const changing = help.lines.filter(({ access }) => access !== "everyone");
+
+    expect(changing.length).toBeGreaterThan(0);
+    for (const { access } of changing) expect(access).toBe("store");
+  });
+
+  it("says not to photograph cast members, or name them in descriptions or reasons", () => {
+    expect(help.summary).toContain(
+      "Never photograph cast members, or name them in a description or a reason for retiring.",
+    );
+  });
+
+  it("describes adding many at once, the pencil, retiring, searching, selecting many and the catalogue", () => {
+    const does = (icon: (typeof icons)[keyof typeof icons]) =>
+      help.lines.find((line) => line.icons?.includes(icon))?.does ?? "";
+
+    expect(help.lines.map(({ does }) => does).join(" ")).toMatch(/many at once/);
+    expect(does(icons.edit)).toMatch(/description/);
+    expect(does(icons.retire)).toMatch(/Restore/);
+    expect(does(icons.clearSelection)).toMatch(/Select all/);
+    expect(does(icons.clearSelection)).toMatch(/Retire/);
+    expect(does(icons.clearSelection)).toMatch(/Remove/);
+    expect(does(icons.exportWord)).toMatch(/four/);
+    expect(does(icons.exportWord)).toMatch(/retired/i);
+    expect(help.lines.some(({ name }) => /search/i.test(name))).toBe(true);
+  });
+});
+
+describe("The Stores overview's Help", () => {
+  it("says Stores belongs to the show, not to any production year", () => {
+    const help = helpFor("stores-overview");
+
+    expect(help.summary).toMatch(/year/);
+  });
 });

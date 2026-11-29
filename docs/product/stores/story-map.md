@@ -55,7 +55,7 @@ prd: ./prd.md
 
 | ID | Story | FRs | Depends on | Status |
 |---|---|---|---|---|
-| [stores.E5.S1](stories/E5-S1-help.md) | Help has one entry for the store page: what Stores is for, that it outlasts each show, who can change each store (read from the shared list), that many images go up at once, what the catalogue holds, and not to photograph cast members or name them in descriptions. The production file pages' Help says they take many files. The Welcome page mentions Stores | FR25 | E4.S3, E3.S4, E3.S6 | ready |
+| [stores.E5.S1](stories/E5-S1-help.md) | Help has one entry for the store page: what Stores is for, that it outlasts each show, who can change each store (read from the shared list), that many images go up at once, what the catalogue holds, and not to photograph cast members or name them in descriptions. The production file pages' Help says they take many files. The Welcome page mentions Stores | FR25 | E4.S3, E3.S4, E3.S6 | done |
 
 ## Order
 

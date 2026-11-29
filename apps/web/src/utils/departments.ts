@@ -21,9 +21,12 @@ export const listed = (names: string[], conjunction: "and" | "or" = "and") =>
     ? names.join("")
     : `${names.slice(0, -1).join(", ")} ${conjunction} ${names.at(-1)}`;
 
+/** Permissions' names, in the order the Accounts page lists them. */
+export const namesOf = (access: readonly Permission[]) =>
+  inOrder(access).map((permission) => PERMISSION_NAMES[permission]);
+
 /** The names of a department's permissions, in the order the Accounts page lists them. */
-export const permissionNamesOf = (id: DepartmentId) =>
-  inOrder(departments[id].permissions).map((permission) => PERMISSION_NAMES[permission]);
+export const permissionNamesOf = (id: DepartmentId) => namesOf(departments[id].permissions);
 
 /** Who may change a department, in the order the Accounts page lists permissions, then admins. */
 const whoMayChange = (id: DepartmentId) => listed([...permissionNamesOf(id), "admins"]);

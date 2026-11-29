@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { departments, StoreImageCounts, storeIds, storePageName } from "@app/shared";
 import { ref } from "vue";
+import PageTitle from "@/components/common/PageTitle.vue";
 import { loadRequired } from "@/services/load-data.ts";
 import { storeImageCountsPath } from "@/services/production.ts";
 
@@ -29,7 +30,7 @@ void load();
 </script>
 
 <template>
-  <h1>Overview</h1>
+  <PageTitle title="Overview" help="stores-overview" />
   <p v-if="state.status === 'loading'">Loading…</p>
   <p v-else-if="state.status === 'error'" role="alert">Couldn't load the stores.</p>
   <div v-else class="table-scroll data-table-box" tabindex="0" role="region" aria-label="Stores">
