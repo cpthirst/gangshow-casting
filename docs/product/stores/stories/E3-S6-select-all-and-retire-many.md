@@ -89,6 +89,11 @@ Then the page says the Props store has no images yet
 - "Clear selection" is a different button from the search's "Clear", which empties the search.
 - The retire dialog is the shared `StoreRetireDialog`, headed with the count rather than a name. Its date default, reason limit and messages come from E3.S3 (AC3, AC5, AC6) and need only a wiring check.
 - After a retire, focus goes to "Select all", which shows again once nothing is ticked. Select all and Clear selection each hide themselves when pressed, so focus passes to the other, which takes its place (ux-reviewer, agreed 2026-11-29).
+- Selection bar, agreed 2026-11-29 after the first tick pushed the grid down:
+  - Clear selection (an × icon), Retire and Remove gather in a bar of their own, which is shared through the search bar (FilterBar).
+  - On phones it's fixed to the foot of the screen, over the grid, as photo apps do.
+  - On a wide screen it shares the count's row under the search, which keeps room for it, so the grid never moves.
+  - The browser walks check it at 320, 360 and 1280px.
 - Requests for many images go a few at a time (six), so ticking a whole store doesn't flood the API; removing many shares this.
 - Decided by Nick Hirst, 2026-11-29:
   - The labels give the count, in the app's own words: "Retire 2 images" and "Remove 2 images", not "Retire All" or "Delete All".

@@ -1,5 +1,10 @@
 import type { StoreImageRetirement } from "@app/shared";
-import { enableAutoUnmount, flushPromises, type VueWrapper } from "@vue/test-utils";
+import {
+  type DOMWrapper,
+  enableAutoUnmount,
+  flushPromises,
+  type VueWrapper,
+} from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openAppAt } from "@/app.fixture.ts";
 import * as confirmDialog from "@/components/common/ConfirmDialog.fixture.ts";
@@ -51,21 +56,25 @@ async function openProps(permission = "stage") {
   return { wrapper, fetch, held, retired };
 }
 
-/** The page's buttons beside the search's Clear, by what they say. */
+const BAR_BUTTONS = "main form[role=search] button";
+/** What a button says, or its name if it's an icon. */
+const named = (button: DOMWrapper<Element>) => button.attributes("aria-label") ?? button.text();
+/** The page's buttons in the search bar and the selection bar, apart from the search's Clear,
+ *  by what they say. */
 const actions = (wrapper: VueWrapper) =>
   wrapper
-    .findAll("main form[role=search] .filter-bar-buttons button:not([data-test=clear-filters])")
-    .map((button) => button.text());
+    .findAll(`${BAR_BUTTONS}:not([data-test=clear-filters]), main .selection-bar button`)
+    .map(named);
 async function choose(wrapper: VueWrapper, label: string) {
   const button = wrapper
-    .findAll("main form[role=search] button")
-    .find((each) => each.text() === label);
+    .findAll(`${BAR_BUTTONS}, main .selection-bar button`)
+    .find((each) => named(each) === label);
   if (!button) throw new Error(`No ${label} button`);
   await button.trigger("click");
   await flushPromises();
 }
 const retireMany = (wrapper: VueWrapper) =>
-  wrapper.find("main form[role=search] button[data-test=retire-selected]");
+  wrapper.find("main .selection-bar button[data-test=retire-selected]");
 const greyed = (wrapper: VueWrapper) =>
   thumbnails(wrapper).filter((name) => thumbnailOf(wrapper, name).classes("thumb-retired"));
 
@@ -109,6 +118,21 @@ describe("Select all and Clear selection", () => {
     expect(actions(wrapper).slice(0, 2)).toEqual(["Select all", "Clear selection"]);
   });
 
+  it("gathers Clear selection, Retire and Remove into a bar for what's ticked, only while any are", async () => {
+    const { wrapper } = await openProps();
+    expect(wrapper.find("main .selection-bar").exists()).toBe(false);
+
+    await tick(wrapper, "crown.jpg", "lantern.png");
+
+    const bar = wrapper.get("main .selection-bar");
+    expect(bar.attributes("aria-label")).toBe("2 images selected");
+    expect(bar.findAll("button").map(named)).toEqual([
+      "Clear selection",
+      "Retire 2 images",
+      "Remove 2 images",
+    ]);
+  });
+
   it("unticks everything with Clear selection", async () => {
     const { wrapper } = await openProps();
     await choose(wrapper, "Select all");
@@ -123,7 +147,7 @@ describe("Select all and Clear selection", () => {
     const { wrapper } = await openProps();
 
     await choose(wrapper, "Select all");
-    expect(document.activeElement?.textContent?.trim()).toBe("Clear selection");
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Clear selection");
 
     await choose(wrapper, "Clear selection");
     expect(document.activeElement?.textContent?.trim()).toBe("Select all");

@@ -438,6 +438,8 @@ function controlOf(name: string, selector: string) {
         :shown="found.length"
         :total="state.links.length"
         :filtered="searching"
+        :selection-label="`${counted(ticked.length, 'image')} selected`"
+        :selectable="canChangeStore(store)"
         @clear="searched = ''"
       >
         <div class="field">
@@ -454,13 +456,17 @@ function controlOf(name: string, selector: string) {
           <button v-if="!allTicked" type="button" data-test="select-all" @click="selectAll">
             Select all
           </button>
+        </template>
+        <template v-if="canChangeStore(store) && ticked.length > 0" #selection>
           <button
-            v-if="ticked.length > 0"
             type="button"
+            class="icon-button"
             data-test="clear-selection"
+            aria-label="Clear selection"
+            data-tooltip="Clear selection"
             @click="clearSelection"
           >
-            Clear selection
+            <FontAwesomeIcon :icon="icons.clearSelection" />
           </button>
           <button
             v-if="tickedInStore.length > 0"
@@ -471,7 +477,6 @@ function controlOf(name: string, selector: string) {
             Retire {{ counted(tickedInStore.length, "image") }}
           </button>
           <button
-            v-if="ticked.length > 0"
             type="button"
             data-test="remove-selected"
             :disabled="deleting"

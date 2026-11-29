@@ -51,7 +51,7 @@ async function openProps(permission = "stage") {
 }
 
 const removeButton = (wrapper: VueWrapper) =>
-  wrapper.find("main form[role=search] button[data-test=remove-selected]");
+  wrapper.find("main .selection-bar button[data-test=remove-selected]");
 async function chooseRemove(wrapper: VueWrapper) {
   await removeButton(wrapper).trigger("click");
   await flushPromises();

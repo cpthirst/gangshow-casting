@@ -5,9 +5,10 @@ import FilterBar from "./FilterBar.vue";
 enableAutoUnmount(afterEach);
 
 function mountBar(
-  props: { filtered: boolean; shown?: number },
+  props: { filtered: boolean; shown?: number; selectionLabel?: string },
   onClear = vi.fn(),
   actions?: string,
+  selection?: string,
 ) {
   return mount(FilterBar, {
     attachTo: document.body,
@@ -18,11 +19,13 @@ function mountBar(
       shown: props.shown ?? 4,
       total: 4,
       filtered: props.filtered,
+      ...(props.selectionLabel && { selectionLabel: props.selectionLabel }),
       onClear,
     },
     slots: {
       default: `<div class="field"><label for="f">Name</label><input id="f" type="search" /></div>`,
       ...(actions && { actions }),
+      ...(selection && { selection }),
     },
   });
 }
@@ -78,5 +81,26 @@ describe("FilterBar", () => {
 
     const row = bar.get("form.filter-bar .filter-bar-buttons");
     expect(row.findAll("button").map((button) => button.text())).toEqual(["Clear", "Remove"]);
+  });
+
+  it("gathers the page's buttons for what's selected into a bar of their own, named for the selection", () => {
+    const bar = mountBar(
+      { filtered: false, selectionLabel: "2 things selected" },
+      vi.fn(),
+      undefined,
+      `<button type="button">Remove 2 things</button>`,
+    );
+
+    // Beside the count, under the filters, on a wide screen.
+    const selection = bar.get(".match-row .selection-bar");
+    expect(selection.attributes("role")).toBe("group");
+    expect(selection.attributes("aria-label")).toBe("2 things selected");
+    expect(selection.findAll("button").map((button) => button.text())).toEqual(["Remove 2 things"]);
+  });
+
+  it("has no selection bar while nothing is selected", () => {
+    const bar = mountBar({ filtered: false });
+
+    expect(bar.find(".selection-bar").exists()).toBe(false);
   });
 });

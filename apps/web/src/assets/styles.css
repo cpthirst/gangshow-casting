@@ -949,6 +949,68 @@ main a {
   }
 }
 
+/* Under the filters: the count, then, on a wide screen, the buttons for what's selected
+   (FilterBar). A selectable list keeps the row as tall as its buttons, so the first tick doesn't
+   push the list down. */
+.match-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin: 0 0 1rem;
+}
+
+.match-row .match-count {
+  margin: 0;
+}
+
+.match-row.selectable {
+  min-height: 2.75rem;
+}
+
+.selection-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.selection-bar .icon-button {
+  margin: 0;
+}
+
+/* Phone: fixed to the foot of the screen, over the grid, its two text buttons sharing what the
+   icon leaves, each wrapping its words rather than the bar taking a second row. The page keeps
+   room below its last row, and for anything tabbed to, so nothing hides behind it. */
+@media (max-width: 767px) {
+  .match-row.selectable {
+    min-height: 0;
+  }
+
+  .selection-bar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 4;
+    padding: 0.5rem 1rem;
+    border-top: 1px solid var(--text);
+    background: var(--white);
+  }
+
+  .selection-bar button:not(.icon-button) {
+    flex: 1;
+    min-height: 2.75rem;
+  }
+
+  main:has(.selection-bar) {
+    padding-bottom: 5rem;
+  }
+
+  html:has(.selection-bar) {
+    scroll-padding-bottom: 5rem;
+  }
+}
+
 /* Under each half: outlined like Reset, so it doesn't compete with Save. */
 .add-item {
   margin: 0.75rem 0 0;

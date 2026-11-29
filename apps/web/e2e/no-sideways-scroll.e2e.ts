@@ -176,6 +176,34 @@ test("an item's image grid fits the screen, at least two square thumbnails acros
   await expectNoSidewaysScroll(page);
 });
 
+/** Ticks every image in the Props store, checking the bar that shows for them holds its three
+ *  buttons in one row, each wrapping its own words if it must, at the very foot of the screen,
+ *  with nothing scrolling sideways. */
+async function selectAllInProps(page: Page) {
+  await page.goto("/stores/props");
+  await expect(page.locator("[data-test=image]")).toHaveCount(3);
+  await page.getByRole("button", { name: "Select all" }).click();
+  const bar = page.getByRole("group", { name: "3 images selected" });
+  await expect(bar).toBeVisible();
+  const middles = await Promise.all(
+    (await bar.getByRole("button").all()).map(async (button) => {
+      const { y = 0, height = 0 } = (await button.boundingBox()) ?? {};
+      return Math.round(y + height / 2);
+    }),
+  );
+  expect(middles).toHaveLength(3);
+  expect(new Set(middles).size).toBe(1);
+  const box = await bar.boundingBox();
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeCloseTo(page.viewportSize()?.height ?? 0, 0);
+  await expectNoSidewaysScroll(page);
+}
+
+test("a store's selection bar fits one row at the foot of the screen, over the grid", async ({
+  page,
+}) => {
+  await selectAllInProps(page);
+});
+
 test("the image viewer, its name line, buttons and problem notice fit the screen", async ({
   page,
 }) => {
@@ -432,6 +460,25 @@ test("a 30-item show's timelines keep readable dots, wrapping half by half", asy
 
 test.describe("on a desktop screen", () => {
   test.use({ viewport: { width: 1280, height: 800 }, isMobile: false });
+
+  test("a store's selection bar sits between the search and the grid, which stays put", async ({
+    page,
+  }) => {
+    await page.goto("/stores/props");
+    const firstImage = page.locator("[data-test=image]").first();
+    await expect(page.locator("[data-test=image]")).toHaveCount(3);
+    const before = await firstImage.boundingBox();
+
+    await firstImage.locator("input[type=checkbox]").check();
+
+    const bar = await page.getByRole("group", { name: "1 image selected" }).boundingBox();
+    const search = await page.getByRole("search").boundingBox();
+    const after = await firstImage.boundingBox();
+    expect(bar?.y).toBeGreaterThan((search?.y ?? 0) + (search?.height ?? 0) - 1);
+    expect((bar?.y ?? 0) + (bar?.height ?? 0)).toBeLessThanOrEqual((after?.y ?? 0) + 1);
+    expect(after?.y).toBe(before?.y);
+    await expectNoSidewaysScroll(page);
+  });
 
   // Just above the width where the Overview turns into cards, its table is at its tightest;
   // the count headings are capitals that can't wrap.
