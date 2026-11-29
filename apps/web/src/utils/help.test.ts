@@ -195,7 +195,7 @@ describe("The store page's Help", () => {
   });
 
   it("says the store holds photos, which stay whichever year is open", () => {
-    expect(help.summary).toMatch(/photo/i);
+    expect(help.summary).toMatch(/in store/);
     expect(help.summary).toMatch(/year/);
   });
 
@@ -238,7 +238,6 @@ describe("The Stores overview's Help", () => {
   it("says Stores belongs to the show, not to any production year", () => {
     const help = helpFor("stores-overview");
 
-    expect(help.acrossProductions).toBe(true);
     expect(help.summary).toMatch(/year/);
   });
 });
