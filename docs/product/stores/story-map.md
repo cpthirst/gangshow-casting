@@ -12,7 +12,7 @@ prd: ./prd.md
 |---|---|---|
 | E1 | A Stores section in the sidebar, with a gallery page for each of Scenery, Props and Wardrobe that outlasts every production, where each department adds and removes its images | FR1, FR2, FR3, FR4, FR5, FR6, FR8, FR12, FR14, FR19, FR26 |
 | E2 | The shared upload takes many images at once, with no prompts, on the stores and the production file pages; a Stores overview counts each store | FR9, FR10, FR11, FR13, FR27, FR28 |
-| E3 | The pencil edits an image's name and description, and the viewer shows the description; images can be marked retired, a store searched, and many removed at once | FR7, FR15, FR16, FR17, FR18, FR29, FR30, FR31, FR32, FR33, FR35 |
+| E3 | The pencil edits an image's name and description, and the viewer shows the description; images can be marked retired, a store searched, and many selected, removed or retired at once | FR7, FR15, FR16, FR17, FR18, FR29, FR30, FR31, FR32, FR33, FR35, FR36 |
 | E4 | Each store exports a Word catalogue, four images to an A4 page, retired ones last | FR20, FR21, FR22, FR23, FR24, FR34 |
 | E5 | Help and Welcome describe Stores | FR25 |
 
@@ -41,6 +41,7 @@ prd: ./prd.md
 | [stores.E3.S3](stories/E3-S3-retire-an-image.md) | Someone who can change the store sees a Retire button, with a moon icon, on each thumbnail and in the viewer. Its dialog asks for the date retired and a reason; the image stays stored, greyed out at the bottom of the grid, with an info button in the viewer saying when and why. Restore undoes it. The overview counts only what's in store. The API refuses anyone else | FR29, FR30, FR31, FR32 | E3.S1, E2.S3 | done |
 | [stores.E3.S4](stories/E3-S4-search-a-store.md) | A store's page has a search above its grid, like the Cast page's filters, matching names and descriptions with a live count and Clear. Retired images can be found and opened; the viewer moves only through the matches | FR33 | E3.S3 | done |
 | [stores.E3.S5](stories/E3-S5-remove-many.md) | Someone who can change the store sees a small checkbox over the top-left corner of each tile's photo. Ticking any shows "Remove N images" beside the search, which asks once and removes them all with the existing remove request. A search keeps only what it shows ticked; images gone elsewhere say so, and any that fail stay ticked | FR35 | E3.S4 | done |
+| [stores.E3.S6](stories/E3-S6-select-all-and-retire-many.md) | Beside the search, **Select all** ticks every image the search shows and **Clear selection** unticks them, each shown only when it would change something. With any image in store ticked, "Retire N images" opens the retire dialog once, headed with the count, and retires them all with one date and reason. Images that fail stay ticked; images gone elsewhere say so | FR36 | E3.S5, E3.S3 | ready |
 
 ## E4: The Word catalogue
 
@@ -54,17 +55,18 @@ prd: ./prd.md
 
 | ID | Story | FRs | Depends on | Status |
 |---|---|---|---|---|
-| [stores.E5.S1](stories/E5-S1-help.md) | Help has one entry for the store page: what Stores is for, that it outlasts each show, who can change each store (read from the shared list), that many images go up at once, what the catalogue holds, and not to photograph cast members or name them in descriptions. The production file pages' Help says they take many files. The Welcome page mentions Stores | FR25 | E4.S3, E3.S4 | ready |
+| [stores.E5.S1](stories/E5-S1-help.md) | Help has one entry for the store page: what Stores is for, that it outlasts each show, who can change each store (read from the shared list), that many images go up at once, what the catalogue holds, and not to photograph cast members or name them in descriptions. The production file pages' Help says they take many files. The Welcome page mentions Stores | FR25 | E4.S3, E3.S4, E3.S6 | ready |
 
 ## Order
 
-E1.S1 → E1.S2 → E1.S3 → E2.S1 → E2.S2 → E2.S3 → E3.S1 → E3.S2 → E3.S3 → E3.S4 → E3.S5 → E4.S1 → E4.S2 → E4.S3 → E5.S1
+E1.S1 → E1.S2 → E1.S3 → E2.S1 → E2.S2 → E2.S3 → E3.S1 → E3.S2 → E3.S3 → E3.S4 → E3.S5 → E4.S1 → E4.S2 → E4.S3 → E3.S6 → E5.S1
 
 - E1.S1 is the biggest: a new sidebar section, the shared list of stores, API routes for listing and links outside any production, and the ADR. It may pass the ~400-line guideline; if so, the ADR and storage can go first as their own story. Deployed alone, every store shows its empty message.
 - E1.S2 adds the first change to a store, so it brings the permission rule and the security review with it.
 - E2 changes the production pages' upload too, so its stories rerun those pages' upload tests and the browser layout walks.
 - E3 needs only E1, so it can go before E2 if descriptions matter more than batches. E4 follows E3, so the catalogue prints descriptions from its first story.
 - E2.S3 is built in the E2 batch; it needs only E1.S1. E3.S3 follows E2.S3 so its counts can leave retired images out.
+- E3.S6 was added after E4 was built (2026-11-29), so it comes after E4 in order but before E5.S1, whose Help describes selecting and retiring many.
 - E5.S1 goes last, once everything it describes exists. It changes the Help page's code, so it is test-first.
 
 ## FR coverage
@@ -106,3 +108,4 @@ E1.S1 → E1.S2 → E1.S3 → E2.S1 → E2.S2 → E2.S3 → E3.S1 → E3.S2 → 
 | FR33 | E3.S4 |
 | FR34 | E4.S3 |
 | FR35 | E3.S5 |
+| FR36 | E3.S6 |

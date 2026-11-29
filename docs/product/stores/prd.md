@@ -81,6 +81,7 @@ The Chester Gang Show keeps scenery, props and costumes in stores from one year 
 ### Deleting
 - **FR19**: The trash icon on a thumbnail deletes the image and its description, with the same confirm as a file (production-scenery FR11).
 - **FR35**: Someone who can change a store sees a small checkbox over the top-left corner of each tile's photo. Ticking any shows a "Remove N images" button beside the search, which asks once ("Remove 2 images? This can't be undone.") and removes every ticked image. Only images the search shows stay ticked; any that can't be removed stay ticked and say so.
+- **FR36**: Beside the search, someone who can change a store also has **Select all**, which ticks every image the search shows, and **Clear selection**, which unticks them all, each shown only when it would change something. With any image still in store ticked, a "Retire N images" button opens the retire dialog (FR29) once, headed with the count, and retires every ticked image still in store with that date and reason. Any that can't be retired stay ticked and say so.
 
 ### The Stores overview
 - **FR27**: The Stores section opens with an **Overview** listing every store in the shared list (FR3), each with how many images it holds and a link to its page. It is the same in every production, and records a visit for Usage.
