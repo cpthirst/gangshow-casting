@@ -25,10 +25,12 @@ function aFile() {
   return { make, settle: (saved: boolean | Error) => settle(saved) };
 }
 
-/** A page with two exports' buttons, each disabled while either runs, each with its alert. */
+/** A page with two exports' buttons, each disabled while either runs, each with its alert; one
+ *  that tries the grid whatever is running; and a switch that makes a running export stale. */
 function mountPage(files: Record<"sheets" | "grid", ReturnType<typeof aFile>>) {
+  let current = true;
   const Page = defineComponent(() => {
-    const { running, failed, announcement, run, forget } = useExports<"sheets" | "grid">();
+    const { running, failed, announcement, run, clearFailure } = useExports<"sheets" | "grid">();
     const button = (key: "sheets" | "grid", use: "word-casting-sheets" | "excel-grid") =>
       h(
         "button",
@@ -36,8 +38,10 @@ function mountPage(files: Record<"sheets" | "grid", ReturnType<typeof aFile>>) {
           id: key,
           disabled: running.value !== undefined,
           onClick: () =>
-            run(key, { make: files[key].make, done: `${key} exported.`, use }, () =>
-              document.getElementById(key),
+            run(
+              key,
+              { make: files[key].make, done: `${key} exported.`, use, current: () => current },
+              () => document.getElementById(key),
             ),
         },
         key,
@@ -47,7 +51,17 @@ function mountPage(files: Record<"sheets" | "grid", ReturnType<typeof aFile>>) {
         h("p", { "data-test": "announcement" }, announcement.value),
         button("sheets", "word-casting-sheets"),
         button("grid", "excel-grid"),
-        h("button", { id: "forget", onClick: () => forget("sheets") }, "forget"),
+        h("button", { id: "clearFailure", onClick: () => clearFailure("sheets") }, "clearFailure"),
+        h(
+          "button",
+          {
+            id: "grid-anyway",
+            onClick: () =>
+              run("grid", { make: files.grid.make, done: "", use: "excel-grid" }, () => null),
+          },
+          "grid anyway",
+        ),
+        h("button", { id: "move-on", onClick: () => (current = false) }, "move on"),
         ...(["sheets", "grid"] as const).flatMap((key) =>
           failed.value[key] ? [h("p", { role: "alert", "data-test": `${key}-error` })] : [],
         ),
@@ -62,7 +76,7 @@ describe("useExports", () => {
     const page = mountPage(files);
 
     await page.get("#sheets").trigger("click");
-    await page.get("#grid").trigger("click");
+    await page.get("#grid-anyway").trigger("click");
 
     expect(page.get("#sheets").attributes("disabled")).toBeDefined();
     expect(page.get("#grid").attributes("disabled")).toBeDefined();
@@ -101,9 +115,29 @@ describe("useExports", () => {
     expect(page.get("[data-test=announcement]").text()).toBe("");
     expect(usage.recordExport).not.toHaveBeenCalled();
 
-    await page.get("#forget").trigger("click");
+    await page.get("#clearFailure").trigger("click");
     expect(page.find("[data-test=sheets-error]").exists()).toBe(false);
     await page.get("#grid").trigger("click");
+    expect(page.find("[data-test=grid-error]").exists()).toBe(false);
+  });
+
+  it("drops the result of an export the page has moved on from, but still records a saved file", async () => {
+    const files = { sheets: aFile(), grid: aFile() };
+    const page = mountPage(files);
+
+    await page.get("#sheets").trigger("click");
+    await page.get("#move-on").trigger("click");
+    files.sheets.settle(true);
+    await flushPromises();
+
+    expect(page.get("[data-test=announcement]").text()).toBe("");
+    expect(usage.recordExport).toHaveBeenCalledWith("word-casting-sheets");
+    expect(document.activeElement?.id).not.toBe("sheets");
+    expect(page.get("#grid").attributes("disabled")).toBeUndefined();
+
+    await page.get("#grid").trigger("click");
+    files.grid.settle(false);
+    await flushPromises();
     expect(page.find("[data-test=grid-error]").exists()).toBe(false);
   });
 });

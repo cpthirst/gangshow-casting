@@ -16,10 +16,12 @@ export async function shrinkImage(file: Blob, box: { width: number; height: numb
     return undefined;
   }
   try {
+    // A broken file can decode to nothing, which no canvas can be made of.
     if (image.width === 0 || image.height === 0) return undefined;
     const { width, height } = fitWithin(image, box);
     const canvas = new OffscreenCanvas(width, height);
     const context = canvas.getContext("2d");
+    // Only a browser without 2D canvases gives none.
     if (!context) return undefined;
     context.fillStyle = "#ffffff";
     context.fillRect(0, 0, width, height);

@@ -165,7 +165,7 @@ const generators = {
       const { title, halves } = await latestPropsList();
       return downloadPropsList(title, halves);
     },
-    generated: "Props list generated.",
+    done: "Props list generated.",
     failed: "Couldn't generate the props list. Try again.",
     use: "word-props-list",
   },
@@ -173,7 +173,7 @@ const generators = {
     label: "Generate Costume Sheets",
     format: "word",
     make: async () => downloadCostumeSheets(await latestCostumeSheets()),
-    generated: "Costume sheets generated.",
+    done: "Costume sheets generated.",
     failed: "Couldn't generate the costume sheets. Try again.",
     use: "word-costume-sheets",
   },
@@ -181,7 +181,7 @@ const generators = {
     label: "Generate Mic Plot",
     format: "excel",
     make: async () => downloadMicPlot(await latestMicPlot()),
-    generated: "Mic plot generated.",
+    done: "Mic plot generated.",
     failed: "Couldn't generate the mic plot. Try again.",
     use: "excel-mic-plot",
   },
@@ -199,8 +199,7 @@ function keepButton(file: Generated, button: unknown) {
   if (button instanceof HTMLButtonElement) generateButtons[file] = button;
 }
 
-const generate = (file: Generated) =>
-  run(file, { ...generators[file], done: generators[file].generated }, () => generateButtons[file]);
+const generate = (file: Generated) => run(file, generators[file], () => generateButtons[file]);
 
 onMounted(() => {
   loadRunningOrder();

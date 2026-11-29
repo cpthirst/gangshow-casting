@@ -1,4 +1,4 @@
-import { ItemImageLinks, type StoreId, storeTitle } from "@app/shared";
+import { FILE_LINK_SECONDS, ItemImageLinks, type StoreId, storeTitle } from "@app/shared";
 import { sortFiles } from "@/utils/file-display.ts";
 import type { ShowHalf } from "@/utils/overview.ts";
 import { PRINT_BOX } from "@/utils/print-size.ts";
@@ -64,13 +64,24 @@ async function printedImage(url: string) {
   }
 }
 
-/** A store's every image, in name order, each through a fresh short-lived link. One at a time,
- *  so only one full-size photo is ever held at once (stores FR23). */
+// A link lasts FILE_LINK_SECONDS: a long export asks for fresh ones a minute before they run out.
+const LINKS_FRESH_FOR_MS = (FILE_LINK_SECONDS - 60) * 1000;
+
+/** A store's every image, in name order, each fetched through its short-lived link. One at a
+ *  time, so only one full-size photo is ever held at once (stores FR23). Links are asked for
+ *  again as they near their end; if that fails, the old ones are tried, and miss. */
 async function storeImages(store: StoreId) {
-  const { links } = await loadRequired(storeImageLinksPath(store), ItemImageLinks);
+  const linksNow = async () => ({
+    at: Date.now(),
+    links: (await loadRequired(storeImageLinksPath(store), ItemImageLinks)).links,
+  });
+  let current = await linksNow();
   const images = [];
-  for (const { url, ...image } of sortFiles(links)) {
-    const picture = await printedImage(url);
+  for (const { url: _first, ...image } of sortFiles(current.links)) {
+    if (Date.now() - current.at > LINKS_FRESH_FOR_MS)
+      current = await linksNow().catch(() => current);
+    const url = current.links.find((link) => link.name === image.name)?.url;
+    const picture = url === undefined ? undefined : await printedImage(url);
     images.push({ ...image, ...(picture && { picture }) });
   }
   return images;

@@ -94,7 +94,7 @@ const {
   failed,
   announcement: exportAnnouncement,
   run,
-  forget,
+  clearFailure,
 } = useExports<"grid" | "word">();
 const exporting = computed(() => running.value !== undefined);
 const exportButton = ref<HTMLButtonElement>();
@@ -138,7 +138,7 @@ const wordExport = computed(() => {
 });
 
 // A failure belongs to the view it happened on: moving away forgets it.
-watch(view, () => forget("word"));
+watch(view, () => clearFailure("word"));
 
 // Each switch is a use of that view; the one the page opens on isn't (usage-tracking FR2).
 const VIEW_USES = { people: "by-person", items: "by-item", grid: "grid" } as const;
@@ -148,7 +148,10 @@ function exportWord() {
   const action = wordExport.value;
   if (!action) return;
   const make = async () => action.download(await latestShow());
-  return run("word", { ...action, make }, () => wordExportButton.value);
+  // Its failure would say what the view now shown failed to export.
+  const from = view.value;
+  const current = () => view.value === from;
+  return run("word", { ...action, make, current }, () => wordExportButton.value);
 }
 
 // Beside the view switch, on the grid, once there is a grid to export.

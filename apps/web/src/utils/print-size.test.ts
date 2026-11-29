@@ -26,11 +26,11 @@ describe("fitWithin", () => {
 });
 
 describe("PRINT_BOX", () => {
-  it("is about 150 dots to the inch across a quarter of A4", () => {
-    // A quarter of A4 inside inch margins is about 3.1 by 4.6 inches.
-    expect(PRINT_BOX.width / 3.1).toBeGreaterThan(140);
-    expect(PRINT_BOX.width / 3.1).toBeLessThan(160);
-    expect(PRINT_BOX.height / 4.6).toBeGreaterThan(130);
-    expect(PRINT_BOX.height / 4.6).toBeLessThan(160);
+  it("is about 150 dots to the inch across the most room a picture has", () => {
+    // The most room a picture has in its quarter of A4 is 3 by 4.3 inches.
+    expect(PRINT_BOX.width / 3).toBeGreaterThan(140);
+    expect(PRINT_BOX.width / 3).toBeLessThan(160);
+    expect(PRINT_BOX.height / 4.3).toBeGreaterThan(140);
+    expect(PRINT_BOX.height / 4.3).toBeLessThan(160);
   });
 });

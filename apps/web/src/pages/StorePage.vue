@@ -81,21 +81,25 @@ watch(found, (shown) => {
   }
 });
 
-const { running, failed, announcement, run, forget } = useExports<"catalogue">();
+const { running, failed, announcement, run, clearFailure } = useExports<"catalogue">();
 const exportButton = useTemplateRef("exportButton");
 // How many images the last catalogue couldn't hold (FR23).
 const missed = ref(0);
 
-// The whole store, whatever the search shows, as it is in storage now.
+// The whole store, whatever the search shows, as it is in storage now. A store switched to
+// meanwhile hears nothing of it.
 function exportCatalogue() {
+  const store = props.store;
+  const current = () => props.store === store;
   missed.value = 0;
   const make = async () => {
-    const made = await downloadStoreCatalogue(props.store);
-    missed.value = made?.missed ?? 0;
+    const made = await downloadStoreCatalogue(store);
+    if (current()) missed.value = made?.missed ?? 0;
     return made !== undefined;
   };
   const done = "Catalogue exported.";
-  return run("catalogue", { make, done, use: "word-store-catalogue" }, () => exportButton.value);
+  const use = "word-store-catalogue";
+  return run("catalogue", { make, done, use, current }, () => exportButton.value);
 }
 
 let loads = 0;
@@ -121,7 +125,7 @@ watch(
     editing.value = undefined;
     searched.value = "";
     ticked.value = [];
-    forget("catalogue");
+    clearFailure("catalogue");
     missed.value = 0;
     void load();
   },

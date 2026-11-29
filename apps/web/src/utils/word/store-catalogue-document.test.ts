@@ -140,9 +140,10 @@ describe("a store's catalogue", () => {
       return { name: `photo-${i}.jpg`, picture: { data, width: 450, height: 650 } };
     };
 
-    const file = await catalogueOf(Array.from({ length: 200 }, (_, i) => photo(i)));
+    // Ten, as the document grows by each photo alone: 200 would hog the gate's test workers.
+    const file = await catalogueOf(Array.from({ length: 10 }, (_, i) => photo(i)));
 
-    expect(file.byteLength).toBeLessThan(25_000_000);
+    expect(file.byteLength / 10).toBeLessThan(25_000_000 / 200);
   });
 
   it("heads every page with the logo, the show and the store, and gives its number and the day it was made at its foot", async () => {

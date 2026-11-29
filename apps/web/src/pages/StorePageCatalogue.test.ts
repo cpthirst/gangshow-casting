@@ -105,6 +105,26 @@ describe("A store's Word catalogue", () => {
     expect(fetchedAt("well.png")).toBeGreaterThan(decodedAt[1] ?? Infinity);
   });
 
+  it("asks for fresh links before the first ones run out, on a store slow to export", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 10, 29, 10, 0) });
+    const fetch = serveStores({ held: { scenery, props: [], wardrobe: [] } });
+    const { wrapper } = await openAppAt("/stores/scenery");
+    // Each image takes three minutes; a link lasts five.
+    const decode = canvas.decode.getMockImplementation();
+    canvas.decode.mockImplementation(async (file) => {
+      vi.setSystemTime(Date.now() + 3 * 60_000);
+      return decode ? decode(file) : Promise.reject(new Error("no stand-in"));
+    });
+    const linksAsked = () => asked(fetch, (url) => url === "/api/stores/scenery/image-links");
+    const before = linksAsked().length;
+
+    await exportCatalogue(wrapper);
+
+    expect(linksAsked().length - before).toBe(2);
+    expect((await catalogueCells()).map((cell) => cell.pictures.length)).toEqual([1, 1, 1, 0]);
+    vi.useRealTimers();
+  });
+
   it("shows that it's working, and can't be chosen again, until it's done", async () => {
     serveStores({ held: { scenery, props: [], wardrobe: [] } });
     const { wrapper } = await openAppAt("/stores/scenery");
@@ -182,6 +202,20 @@ describe("A store's Word catalogue", () => {
       "Retired 3 November 2026",
       "Hoops rusted through",
     ]);
+  });
+
+  it("says nothing of a catalogue on another store switched to while it was made", async () => {
+    serveStores({ held: { scenery, props, wardrobe: [] }, gone: "well.png" });
+    const { wrapper, router } = await openAppAt("/stores/scenery");
+
+    await exportButton(wrapper).trigger("click");
+    await router.push("/stores/props");
+    await vi.waitFor(() => expect(saved).toHaveLength(1));
+    await flushPromises();
+
+    expect(wrapper.get("main h1").text()).toBe("Props stores");
+    expect(wrapper.find("[data-test=catalogue-missed]").exists()).toBe(false);
+    expect(wrapper.get("[data-test=announcement]").text()).toBe("");
   });
 
   it("isn't offered for a store with no images", async () => {
