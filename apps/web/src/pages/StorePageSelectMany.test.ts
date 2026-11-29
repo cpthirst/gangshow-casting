@@ -97,7 +97,7 @@ describe("Select all and Clear selection", () => {
     await choose(wrapper, "Select all");
 
     expect(ticked(wrapper)).toEqual(["barrel.jpg", "crown.jpg", "lantern.png", "throne.jpg"]);
-    expect(actions(wrapper)).toEqual(["Clear selection", "Retire 3 images", "Remove 4 images"]);
+    expect(actions(wrapper)).toEqual(["Clear selection", "Retire 3 props", "Remove 4 props"]);
   });
 
   it("ticks only what a search shows", async () => {
@@ -125,11 +125,11 @@ describe("Select all and Clear selection", () => {
     await tick(wrapper, "crown.jpg", "lantern.png");
 
     const bar = wrapper.get("main .selection-bar");
-    expect(bar.attributes("aria-label")).toBe("2 images selected");
+    expect(bar.attributes("aria-label")).toBe("2 props selected");
     expect(bar.findAll("button").map(named)).toEqual([
       "Clear selection",
-      "Retire 2 images",
-      "Remove 2 images",
+      "Retire 2 props",
+      "Remove 2 props",
     ]);
   });
 
@@ -157,7 +157,7 @@ describe("Select all and Clear selection", () => {
     const { wrapper } = await openProps();
     await choose(wrapper, "Select all");
 
-    await choose(wrapper, "Remove 4 images");
+    await choose(wrapper, "Remove 4 props");
     await confirmDialog.goAhead();
 
     expect(wrapper.get("main [data-test=no-images]").text()).toBe(
@@ -172,19 +172,32 @@ describe("Retiring the ticked images", () => {
 
     await tick(wrapper, "throne.jpg");
     expect(retireMany(wrapper).exists()).toBe(false);
-    expect(actions(wrapper)).toContain("Remove 1 image");
+    expect(actions(wrapper)).toContain("Remove 1 prop");
 
     await tick(wrapper, "crown.jpg");
-    expect(retireMany(wrapper).text()).toBe("Retire 1 image");
+    expect(retireMany(wrapper).text()).toBe("Retire 1 prop");
+  });
+
+  it.each([
+    ["scenery", "castle-backdrop.png", "Retire 1 set", "Remove 1 set"],
+    ["wardrobe", "gold-sash.jpg", "Retire 1 costume", "Remove 1 costume"],
+  ])("counts the %s store's images in its own word", async (store, image, retire, remove) => {
+    await signInAs(["stage", "wardrobe"], "pat");
+    serveStores({ held: { scenery: [], props: [], wardrobe: [], [store]: [image] } });
+    const { wrapper } = await openAppAt(`/stores/${store}`);
+
+    await tick(wrapper, image);
+
+    expect(actions(wrapper).slice(-2)).toEqual([retire, remove]);
   });
 
   it("asks once, when and why, headed with the count", async () => {
     const { wrapper } = await openProps();
     await tick(wrapper, "crown.jpg", "lantern.png");
 
-    await choose(wrapper, "Retire 2 images");
+    await choose(wrapper, "Retire 2 props");
 
-    expect(dialogLabel()).toBe("Retire 2 images");
+    expect(dialogLabel()).toBe("Retire 2 props");
     expect(fieldLabelled("Date retired").value).toBe("2026-11-29");
     expect(fieldLabelled("Reason").value).toBe("");
   });
@@ -192,7 +205,7 @@ describe("Retiring the ticked images", () => {
   it("retires every ticked image in store with the date and reason, and unticks them", async () => {
     const { wrapper, retired } = await openProps();
     await tick(wrapper, "crown.jpg", "lantern.png");
-    await choose(wrapper, "Retire 2 images");
+    await choose(wrapper, "Retire 2 props");
 
     await typeInto(fieldLabelled("Reason"), "Replaced for the 2027 show");
     await saveDialog();
@@ -213,7 +226,7 @@ describe("Retiring the ticked images", () => {
   it("retires nothing on Cancel, keeping the ticks and giving focus back to Retire", async () => {
     const { wrapper, retired } = await openProps();
     await tick(wrapper, "crown.jpg", "lantern.png");
-    await choose(wrapper, "Retire 2 images");
+    await choose(wrapper, "Retire 2 props");
 
     openDialog()?.querySelector<HTMLButtonElement>("[data-test=cancel]")?.click();
     await flushPromises();
@@ -228,7 +241,7 @@ describe("Retiring the ticked images", () => {
   it("needs a reason, retiring nothing without one", async () => {
     const { wrapper, fetch } = await openProps();
     await tick(wrapper, "crown.jpg", "lantern.png");
-    await choose(wrapper, "Retire 2 images");
+    await choose(wrapper, "Retire 2 props");
 
     await saveDialog();
 
@@ -247,14 +260,14 @@ describe("Retiring the ticked images", () => {
         return fetch(url, init);
       }),
     );
-    await choose(wrapper, "Retire 2 images");
+    await choose(wrapper, "Retire 2 props");
 
     await typeInto(fieldLabelled("Reason"), "Replaced for the 2027 show");
     await saveDialog();
 
     expect(Object.keys(retired)).toEqual(["props/throne.jpg", "props/crown.jpg"]);
     expect(ticked(wrapper)).toEqual(["lantern.png"]);
-    expect(problem(wrapper)).toBe("Couldn't retire 1 image. Try again.");
+    expect(problem(wrapper)).toBe("Couldn't retire 1 prop. Try again.");
   });
 
   it("says which had been removed elsewhere, retires the rest, and catches up with the store", async () => {
@@ -262,7 +275,7 @@ describe("Retiring the ticked images", () => {
     await tick(wrapper, "crown.jpg", "lantern.png");
     // In another browser, since the page loaded.
     held.props = ["barrel.jpg", "crown.jpg", "throne.jpg"];
-    await choose(wrapper, "Retire 2 images");
+    await choose(wrapper, "Retire 2 props");
 
     await typeInto(fieldLabelled("Reason"), "Replaced for the 2027 show");
     await saveDialog();

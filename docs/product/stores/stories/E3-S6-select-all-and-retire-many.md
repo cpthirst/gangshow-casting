@@ -24,7 +24,7 @@ Then there's no "Select all", "Clear selection", Retire or Remove button
 ### AC3: Select all ticks every image shown
 When they choose "Select all"
 Then all four images are ticked, retired throne.jpg included
-And "Select all" goes, and "Clear selection", "Retire 3 images" and "Remove 4 images" show
+And "Select all" goes, and "Clear selection", "Retire 3 props" and "Remove 4 props" show
 
 ### AC4: Select all ticks only what a search shows
 Given they have searched for "crown"
@@ -42,13 +42,13 @@ Then nothing is ticked, "Select all" shows again, and "Clear selection", Retire 
 
 ### AC7: Retire counts only images still in store
 Given crown.jpg and throne.jpg are ticked
-Then the button reads "Retire 1 image"
-And with only throne.jpg ticked there's no Retire button, though "Remove 1 image" shows
+Then the button reads "Retire 1 prop"
+And with only throne.jpg ticked there's no Retire button, though "Remove 1 prop" shows
 
 ### AC8: Retire asks once, when and why
 Given crown.jpg and lantern.png are ticked
-When they choose "Retire 2 images"
-Then the retire dialog opens, headed "Retire 2 images", with **Date retired** set to today and **Reason**
+When they choose "Retire 2 props"
+Then the retire dialog opens, headed "Retire 2 props", with **Date retired** set to today and **Reason**
 
 ### AC9: Saving retires every ticked image in store
 Given the dialog from AC8
@@ -68,7 +68,7 @@ Then the dialog stays open and says a reason is needed, and nothing is retired
 
 ### AC12: Images that couldn't be retired stay ticked
 Given the connection drops while crown.jpg and lantern.png are being retired, after crown.jpg is done
-Then crown.jpg is retired, lantern.png stays in store and ticked, and the page says "Couldn't retire 1 image. Try again."
+Then crown.jpg is retired, lantern.png stays in store and ticked, and the page says "Couldn't retire 1 prop. Try again."
 
 ### AC13: Images already removed elsewhere say so, and the rest are retired
 Given someone removed lantern.png in another browser since the page loaded
@@ -77,7 +77,7 @@ Then crown.jpg is retired, the page says "lantern.png isn't there any more.", an
 
 ### AC14: Removing many still works from Select all
 Given they chose "Select all"
-When they choose "Remove 4 images" and confirm
+When they choose "Remove 4 props" and confirm
 Then the page says the Props store has no images yet
 
 ## Notes
@@ -94,6 +94,7 @@ Then the page says the Props store has no images yet
   - On phones it's fixed to the foot of the screen, over the grid, as photo apps do.
   - On a wide screen it shares the count's row under the search, which keeps room for it, so the grid never moves.
   - The browser walks check it at 320, 360 and 1280px.
+- Each store counts what's ticked in its own word, from the shared list of stores: "Retire 2 sets", "Remove 1 prop", "Retire 3 costumes". This covers the selection bar's buttons and name, the retire dialog's heading, Remove's confirmation and the "Couldn't …" messages. It changes E3.S5's "Remove N images" too. The count under the search and the empty-store message still say "images", as they count the photos. Decided by Nick Hirst, 2026-11-29.
 - Requests for many images go a few at a time (six), so ticking a whole store doesn't flood the API; removing many shares this.
 - Decided by Nick Hirst, 2026-11-29:
   - The labels give the count, in the app's own words: "Retire 2 images" and "Remove 2 images", not "Retire All" or "Delete All".

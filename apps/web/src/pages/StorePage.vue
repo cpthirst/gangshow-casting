@@ -52,6 +52,8 @@ type State = { status: "loading" } | { status: "error" } | { status: "loaded"; l
 
 const state = ref<State>({ status: "loading" });
 const title = computed(() => storeTitle(props.store));
+// What each image shows, as what's ticked is counted: "Retire 2 props".
+const item = computed(() => stores[props.store].item);
 // Why the last image chosen in the viewer didn't open, download or delete, or the last upload
 // failed.
 const problem = ref<string>();
@@ -200,7 +202,7 @@ async function removeTicked(event: MouseEvent) {
     path: storeImagePath(store, name),
     icon: controlOf(name, "[data-test=delete]") ?? undefined,
   }));
-  const removal = await removeMany(files, "image", event, (names) => drop(store, names)());
+  const removal = await removeMany(files, item.value, event, (names) => drop(store, names)());
   if (!removal || props.store !== store) return;
   problem.value = removal.problem;
   if (removal.gone) await load();
@@ -360,7 +362,7 @@ async function retireTicked(on: string, typedReason: string) {
   if (props.store !== store) return;
   await stopEditing();
   ticked.value = failed;
-  problem.value = manyProblem("retire", "image", gone, failed.length);
+  problem.value = manyProblem("retire", item.value, gone, failed.length);
   await load();
   await focusAction(failed.length > 0 ? "retire-selected" : "select-all");
 }
@@ -438,7 +440,7 @@ function controlOf(name: string, selector: string) {
         :shown="found.length"
         :total="state.links.length"
         :filtered="searching"
-        :selection-label="`${counted(ticked.length, 'image')} selected`"
+        :selection-label="`${counted(ticked.length, item)} selected`"
         :selectable="canChangeStore(store)"
         @clear="searched = ''"
       >
@@ -474,7 +476,7 @@ function controlOf(name: string, selector: string) {
             data-test="retire-selected"
             @click="startRetiringTicked"
           >
-            Retire {{ counted(tickedInStore.length, "image") }}
+            Retire {{ counted(tickedInStore.length, item) }}
           </button>
           <button
             type="button"
@@ -482,7 +484,7 @@ function controlOf(name: string, selector: string) {
             :disabled="deleting"
             @click="removeTicked"
           >
-            Remove {{ counted(ticked.length, "image") }}
+            Remove {{ counted(ticked.length, item) }}
           </button>
         </template>
       </FilterBar>
@@ -533,7 +535,7 @@ function controlOf(name: string, selector: string) {
     />
     <StoreRetireDialog
       v-if="editing?.dialog === 'retire-ticked'"
-      :what="counted(tickedInStore.length, 'image')"
+      :what="counted(tickedInStore.length, item)"
       :saving="saving"
       :errors="fieldErrors"
       error=""

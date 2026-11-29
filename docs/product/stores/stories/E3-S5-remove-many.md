@@ -78,3 +78,4 @@ Then lantern.png stays, still ticked, and the page says "Couldn't remove 1 image
 - After removing, focus goes where a single remove sends it (`dropThenRefocus`).
 - Decided by Nick Hirst, 2026-11-28: a checkbox at the top left of each tile and a Remove button beside the search, built in the E3 batch. On ux-reviewer's advice, the checkbox goes over the photo's corner, not in the icon row.
 - Out of scope: a "select all" checkbox; ticking on the production file pages; retiring or restoring many at once.
+- Since stores.E3.S6 (2026-11-29), the button and its confirmation count in the store's own word, "Remove 2 props", and the button sits in the selection bar with Clear selection and Retire.

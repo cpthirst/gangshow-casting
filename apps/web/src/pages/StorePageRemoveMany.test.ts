@@ -77,10 +77,10 @@ describe("Ticking images in a store", () => {
     const { wrapper } = await openProps();
 
     await tick(wrapper, "crown.jpg");
-    expect(removeButton(wrapper).text()).toBe("Remove 1 image");
+    expect(removeButton(wrapper).text()).toBe("Remove 1 prop");
 
     await tick(wrapper, "lantern.png");
-    expect(removeButton(wrapper).text()).toBe("Remove 2 images");
+    expect(removeButton(wrapper).text()).toBe("Remove 2 props");
   });
 
   it("hides Remove once the last is unticked", async () => {
@@ -108,7 +108,7 @@ describe("Ticking images in a store", () => {
     await tick(wrapper, "crown.jpg", "lantern.png");
 
     await searchFor(wrapper, "crown");
-    expect(removeButton(wrapper).text()).toBe("Remove 1 image");
+    expect(removeButton(wrapper).text()).toBe("Remove 1 prop");
 
     await searchFor(wrapper, "");
     expect(ticked(wrapper)).toEqual(["crown.jpg"]);
@@ -133,7 +133,7 @@ describe("Removing the ticked images", () => {
     await tick(wrapper, "crown.jpg", "lantern.png");
 
     await chooseRemove(wrapper);
-    expect(confirmDialog.confirmation()?.question).toBe("Remove 2 images? This can't be undone.");
+    expect(confirmDialog.confirmation()?.question).toBe("Remove 2 props? This can't be undone.");
     await confirmDialog.cancelConfirmation();
 
     expect(asked(fetch, (url) => url.includes("/images?"))).toEqual([]);
@@ -206,6 +206,6 @@ describe("Removing the ticked images", () => {
 
     expect(held.props).toEqual(["barrel.jpg", "lantern.png", "throne.jpg"]);
     expect(ticked(wrapper)).toEqual(["lantern.png"]);
-    expect(problem(wrapper)).toBe("Couldn't remove 1 image. Try again.");
+    expect(problem(wrapper)).toBe("Couldn't remove 1 prop. Try again.");
   });
 });

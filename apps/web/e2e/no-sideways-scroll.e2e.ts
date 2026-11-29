@@ -183,7 +183,7 @@ async function selectAllInProps(page: Page) {
   await page.goto("/stores/props");
   await expect(page.locator("[data-test=image]")).toHaveCount(3);
   await page.getByRole("button", { name: "Select all" }).click();
-  const bar = page.getByRole("group", { name: "3 images selected" });
+  const bar = page.getByRole("group", { name: "3 props selected" });
   await expect(bar).toBeVisible();
   const middles = await Promise.all(
     (await bar.getByRole("button").all()).map(async (button) => {
@@ -471,7 +471,7 @@ test.describe("on a desktop screen", () => {
 
     await firstImage.locator("input[type=checkbox]").check();
 
-    const bar = await page.getByRole("group", { name: "1 image selected" }).boundingBox();
+    const bar = await page.getByRole("group", { name: "1 prop selected" }).boundingBox();
     const search = await page.getByRole("search").boundingBox();
     const after = await firstImage.boundingBox();
     expect(bar?.y).toBeGreaterThan((search?.y ?? 0) + (search?.height ?? 0) - 1);
