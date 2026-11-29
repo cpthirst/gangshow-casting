@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { departments, ItemImageLinks, type StoreId, stores, storeTitle } from "@app/shared";
+import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { computed, nextTick, ref, shallowRef, useId, useTemplateRef, watch } from "vue";
 import FilterBar from "@/components/common/FilterBar.vue";
 import FileUpload from "@/components/production/FileUpload.vue";
@@ -7,6 +8,7 @@ import ImageGrid from "@/components/production/ImageGrid.vue";
 import StoreImageDialog from "@/components/production/StoreImageDialog.vue";
 import StoreRetireDialog from "@/components/production/StoreRetireDialog.vue";
 import { useConfirm } from "@/composables/useConfirm.ts";
+import { useExports } from "@/composables/useExports.ts";
 import { dropThenRefocus, useFileRemoval } from "@/composables/useFileRemoval.ts";
 import { showPageTitle } from "@/router/index.ts";
 import { goneSinceLoaded, openOrDownload } from "@/services/file-open.ts";
@@ -19,8 +21,10 @@ import {
   storeUploadsPath,
 } from "@/services/production.ts";
 import { apiFetch, canChangeStore, sendJson } from "@/services/sign-in.ts";
+import { downloadStoreCatalogue } from "@/services/word-export.ts";
 import { opensInBrowser, sortFiles } from "@/utils/file-display.ts";
 import { counted, textMatches } from "@/utils/filter.ts";
+import { icons } from "@/utils/icons.ts";
 import { storeImageEditFrom } from "@/utils/store-image-edit.ts";
 import { retirementFrom } from "@/utils/store-retirement.ts";
 
@@ -33,7 +37,8 @@ import { retirementFrom } from "@/utils/store-retirement.ts";
 // (FR4, FR12, FR15, FR16, FR19, FR29 to FR32). A search above the grid narrows it, and the
 // viewer, to the images whose name or description holds what's typed, retired ones included,
 // in the browser (FR33). Their checkboxes tick images to remove at once, from a Remove button
-// beside the search, keeping ticked only what the search shows (FR35).
+// beside the search, keeping ticked only what the search shows (FR35). Everyone can export a
+// store with images as a Word catalogue, built in the browser (FR20 to FR22, FR24; ADR 0022).
 
 const props = defineProps<{ store: StoreId }>();
 
@@ -76,6 +81,27 @@ watch(found, (shown) => {
   }
 });
 
+const { running, failed, announcement, run, clearFailure } = useExports<"catalogue">();
+const exportButton = useTemplateRef("exportButton");
+// How many images the last catalogue couldn't hold (FR23).
+const missed = ref(0);
+
+// The whole store, whatever the search shows, as it is in storage now. A store switched to
+// meanwhile hears nothing of it.
+function exportCatalogue() {
+  const store = props.store;
+  const current = () => props.store === store;
+  missed.value = 0;
+  const make = async () => {
+    const made = await downloadStoreCatalogue(store);
+    if (current()) missed.value = made?.missed ?? 0;
+    return made !== undefined;
+  };
+  const done = "Catalogue exported.";
+  const use = "word-store-catalogue";
+  return run("catalogue", { make, done, use, current }, () => exportButton.value);
+}
+
 let loads = 0;
 
 async function load() {
@@ -99,6 +125,8 @@ watch(
     editing.value = undefined;
     searched.value = "";
     ticked.value = [];
+    clearFailure("catalogue");
+    missed.value = 0;
     void load();
   },
   { immediate: true },
@@ -303,6 +331,7 @@ function controlOf(name: string, selector: string) {
 
 <template>
   <h1>{{ title }}</h1>
+  <p class="visually-hidden" role="status" data-test="announcement">{{ announcement }}</p>
   <p v-if="state.status === 'loading'">Loading…</p>
   <p v-else-if="state.status === 'error'" role="alert">Couldn't load the store's images.</p>
   <template v-else>
@@ -319,6 +348,23 @@ function controlOf(name: string, selector: string) {
     />
     <p v-if="problem" class="notice" role="alert" data-test="file-problem">{{ problem }}</p>
     <template v-if="state.links.length > 0">
+      <div class="view-bar">
+        <button
+          ref="exportButton"
+          type="button"
+          class="word-export-button"
+          :disabled="running !== undefined"
+          @click="exportCatalogue">
+          <FontAwesomeIcon :icon="icons.exportWord" />
+          {{ running === "catalogue" ? "Exporting…" : "Export to Word" }}
+        </button>
+      </div>
+      <p v-if="failed.catalogue" class="notice" role="alert" data-test="catalogue-error">
+        Couldn't make the catalogue. Try again.
+      </p>
+      <p v-if="missed > 0" class="notice" role="alert" data-test="catalogue-missed">
+        {{ counted(missed, "image") }} couldn't be added to the catalogue.
+      </p>
       <FilterBar
         label="Search the store"
         clear-label="Clear"

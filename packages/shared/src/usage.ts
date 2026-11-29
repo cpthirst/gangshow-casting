@@ -52,6 +52,7 @@ export const UsageExport = z.enum([
   "word-props-list",
   "excel-mic-plot",
   "word-costume-sheets",
+  "word-store-catalogue",
 ]);
 
 const itemOnly = {
@@ -102,6 +103,7 @@ export const UsageFeature = z.enum([
   "export-word-props-list",
   "export-excel-mic-plot",
   "export-word-costume-sheets",
+  "export-word-store-catalogue",
 ]);
 
 /** What a use is a use of; a session isn't a use of anything. */

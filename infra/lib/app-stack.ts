@@ -114,11 +114,18 @@ export class AppStack extends Stack {
       blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
       encryption: BucketEncryption.S3_MANAGED,
       enforceSSL: true,
-      // The pages send uploads here with the API's signed forms (production-scenery FR8). The
-      // signed form is the only key: a plain HTML form from any site could send it anyway, so
-      // naming the app's address would protect nothing, and would make the bucket and the
-      // pages, whose policy names the bucket, each need the other first.
-      cors: [{ allowedMethods: [HttpMethods.POST], allowedOrigins: ["*"], maxAge: 3600 }],
+      // The pages send uploads here with the API's signed forms (production-scenery FR8), and
+      // read a store's images through its signed links to build its catalogue (stores FR20).
+      // The signature is the only key: a plain HTML form or link from any site could use it
+      // anyway, so naming the app's address would protect nothing, and would make the bucket
+      // and the pages, whose policy names the bucket, each need the other first.
+      cors: [
+        {
+          allowedMethods: [HttpMethods.GET, HttpMethods.POST],
+          allowedOrigins: ["*"],
+          maxAge: 3600,
+        },
+      ],
       // The only copy of the files: deleting it must be a separate, deliberate step.
       removalPolicy: RemovalPolicy.RETAIN,
     });

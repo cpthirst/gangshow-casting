@@ -2,7 +2,7 @@
 id: stores.E4.S2
 title: Keep the catalogue small enough to email
 epic: E4
-status: ready
+status: done
 ---
 
 ## Story

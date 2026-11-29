@@ -2,7 +2,7 @@
 id: stores.E4.S3
 title: End the catalogue with what's been retired
 epic: E4
-status: ready
+status: done
 ---
 
 ## Story

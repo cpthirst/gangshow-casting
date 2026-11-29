@@ -135,7 +135,7 @@ describe("the Item Overview document", () => {
 
     // About 5 cm across.
     expect(headers).toEqual([
-      { alignments: ["left"], pictures: [logoBytes()], pictureWidths: [4.8] },
+      { text: "", fields: [], alignments: ["left"], pictures: [logoBytes()], pictureWidths: [4.8] },
     ]);
   });
 });

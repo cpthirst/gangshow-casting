@@ -4,6 +4,7 @@ import { expect, vi } from "vitest";
 import { json } from "@/app.fixture.ts";
 import { thumbnailOf } from "@/components/production/ImageGrid.fixture.ts";
 import { StandInXhr } from "@/services/file-upload.fixture.ts";
+import { pngOf } from "@/utils/image.fixture.ts";
 
 // Made-up images: the Scenery store has two, the Props and Wardrobe stores none.
 export const twoInScenery = () => ({
@@ -12,6 +13,8 @@ export const twoInScenery = () => ({
   wardrobe: [],
 });
 export const linkTo = (name: string) => `https://files.example/stores/${name}?signed`;
+/** Every image the stand-in storage holds, read through its link: a small made-up PNG. */
+export const STORED_PICTURE = pngOf(40, 30);
 
 /** Where the stand-in file storage takes uploads, apart from the API, as the bucket is. */
 export const STORAGE = "https://files.example/";
@@ -19,23 +22,31 @@ export const STORAGE = "https://files.example/";
 /** A stand-in API holding the stores' images, changed by uploads, removals and renames, their
  *  descriptions and retirements by "<store>/<name>", changed by saves, retirements and
  *  restores, and the productions "2026" and "2027": a failing store's images won't load, and a
- *  gone image has been deleted since the list. */
+ *  gone image has been deleted since the list, its link with it. */
 export function serveStores({
   failing,
   gone,
   held = twoInScenery(),
   described = {},
   retired = {},
+  pictures = {},
 }: {
   failing?: string;
   gone?: string;
   held?: Record<string, string[]>;
   described?: Record<string, string>;
   retired?: Record<string, StoreImageRetirement>;
+  /** Images' files by name, where they aren't STORED_PICTURE. */
+  pictures?: Record<string, Uint8Array<ArrayBuffer>>;
 } = {}) {
   vi.stubGlobal("XMLHttpRequest", StandInXhr);
   const fetch = vi.fn(async (url: string, init?: RequestInit) => {
     if (url === STORAGE) return stored(held, init?.body);
+    if (url.startsWith(`${STORAGE}stores/`)) {
+      const name = decodeURIComponent(url.slice(`${STORAGE}stores/`.length).split("?")[0] ?? "");
+      if (name === gone) return new Response(null, { status: 403 });
+      return new Response(pictures[name] ?? STORED_PICTURE);
+    }
     const [, store = "", ask] =
       /^\/api\/stores\/([\w-]+)\/(image-links|image-link\?.*|images\?.*|retirements\?.*|uploads)$/.exec(
         url,

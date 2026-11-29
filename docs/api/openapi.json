@@ -5532,7 +5532,8 @@
                   "word-item-overview",
                   "word-props-list",
                   "excel-mic-plot",
-                  "word-costume-sheets"
+                  "word-costume-sheets",
+                  "word-store-catalogue"
                 ]
               }
             },
@@ -6553,7 +6554,8 @@
                       "export-word-item-overview",
                       "export-word-props-list",
                       "export-excel-mic-plot",
-                      "export-word-costume-sheets"
+                      "export-word-costume-sheets",
+                      "export-word-store-catalogue"
                     ]
                   },
                   "additionalProperties": {
@@ -6572,7 +6574,7 @@
             }
           },
           "features": {
-            "maxItems": 30,
+            "maxItems": 31,
             "type": "array",
             "items": {
               "type": "object",
@@ -6609,7 +6611,8 @@
                     "export-word-item-overview",
                     "export-word-props-list",
                     "export-excel-mic-plot",
-                    "export-word-costume-sheets"
+                    "export-word-costume-sheets",
+                    "export-word-store-catalogue"
                   ]
                 },
                 "uses": {
