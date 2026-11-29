@@ -48,7 +48,7 @@ prd: ./prd.md
 |---|---|---|---|---|
 | [stores.E4.S1](stories/E4-S1-word-catalogue.md) | Each store with images has an export button for anyone who can view it, which downloads a Word catalogue of the whole store, built in the browser with the app's shared Word styles. A4 portrait pages hold up to four images in a two-by-two grid in name order, each keeping its shape within its quarter, with its name in bold and its description beneath. Each page's header names the show and the store, and its footer has the page number and the date made. A store with no images offers no export | FR20, FR21, FR22, FR24 | E3.S2 | done |
 | [stores.E4.S2](stories/E4-S2-catalogue-print-size.md) | The catalogue shrinks each image to print size, one at a time, so 200 phone photos stay under 25 MB and build in under a minute on a laptop, with the button showing that it's working. An image that can't be fetched leaves its name and description beside a blank space, and the page says how many were missed | FR23 | E4.S2 | done |
-| [stores.E4.S3](stories/E4-S3-retired-in-catalogue.md) | Retired images close the catalogue, on a new page after the rest, each marked with its date retired and reason | FR34 | E4.S1, E3.S3 | ready |
+| [stores.E4.S3](stories/E4-S3-retired-in-catalogue.md) | Retired images close the catalogue, on a new page after the rest, each marked with its date retired and reason | FR34 | E4.S1, E3.S3 | done |
 
 ## E5: Help
 

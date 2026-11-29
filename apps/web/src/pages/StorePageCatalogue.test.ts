@@ -168,6 +168,22 @@ describe("A store's Word catalogue", () => {
     );
   });
 
+  it("ends with the retired images, marked", async () => {
+    serveStores({
+      held: { scenery: [], props, wardrobe: [] },
+      retired: { "props/barrel.jpg": { on: "2026-11-03", reason: "Hoops rusted through" } },
+    });
+    const { wrapper } = await openAppAt("/stores/props");
+
+    await exportCatalogue(wrapper);
+
+    expect(namesIn(await catalogueCells()).at(-2)).toEqual([
+      "barrel.jpg",
+      "Retired 3 November 2026",
+      "Hoops rusted through",
+    ]);
+  });
+
   it("isn't offered for a store with no images", async () => {
     serveStores({ held: { scenery: [], props, wardrobe: [] } });
     const { wrapper } = await openAppAt("/stores/wardrobe");

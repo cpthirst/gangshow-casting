@@ -69,9 +69,9 @@ async function printedImage(url: string) {
 async function storeImages(store: StoreId) {
   const { links } = await loadRequired(storeImageLinksPath(store), ItemImageLinks);
   const images = [];
-  for (const { name, description, url } of sortFiles(links)) {
+  for (const { url, ...image } of sortFiles(links)) {
     const picture = await printedImage(url);
-    images.push({ name, ...(description && { description }), ...(picture && { picture }) });
+    images.push({ ...image, ...(picture && { picture }) });
   }
   return images;
 }

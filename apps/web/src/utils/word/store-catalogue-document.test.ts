@@ -8,6 +8,7 @@ import {
   documentXml,
   logoBytes,
   pageOf,
+  readDocx,
   rowHeights,
 } from "./docx.fixture.ts";
 import { type CatalogueImage, storeCatalogueDocument } from "./store-catalogue-document.ts";
@@ -176,5 +177,65 @@ describe("a store's catalogue", () => {
       "Child's size",
     ]);
     expect(documentXml(file)).toMatch(/<w:t[^>]*>Gold<\/w:t><\/w:r><w:r>.*?<w:br\/>/s);
+  });
+});
+
+describe("a store's catalogue with retired images", () => {
+  const retired = (shown: CatalogueImage, on: string, reason: string): CatalogueImage => ({
+    ...shown,
+    retired: { on, reason },
+  });
+  const store = [
+    image("barrel.jpg", [450, 338]),
+    retired(image("crown.jpg", [450, 338]), "2026-10-01", "Lost on tour"),
+    image("lantern.png", [450, 450]),
+    image("rope.jpg", [163, 650]),
+    retired(
+      image("throne.jpg", [450, 600], "Painted wood, heavy"),
+      "2026-11-03",
+      "Leg snapped at the 2026 get-out",
+    ),
+  ];
+  /** The document's tables, by the names in their quarters, and where a page is broken. */
+  const layoutOf = (file: Uint8Array) =>
+    readDocx(file).map((block) =>
+      block.kind === "table" ? "table" : block.pageBreakBefore ? "new page" : block.text,
+    );
+
+  it("ends with them, in name order, on a page of their own", async () => {
+    const file = await catalogueOf(store);
+
+    expect(layoutOf(file)).toEqual(["table", "new page", "table"]);
+    expect(namesIn(file)).toEqual([
+      ["barrel.jpg", "lantern.png"],
+      ["rope.jpg", ""],
+      ["crown.jpg", "throne.jpg"],
+    ]);
+  });
+
+  it("marks each retired, with the day and why, before its description", async () => {
+    const file = await catalogueOf(store);
+
+    const throne = quarterOf(file, "throne.jpg");
+    expect(throne?.pictures).toHaveLength(1);
+    expect(throne?.paragraphs.map((runs) => runs.map(({ text }) => text).join(""))).toEqual([
+      "throne.jpg",
+      "Retired 3 November 2026",
+      "Leg snapped at the 2026 get-out",
+      "Painted wood, heavy",
+    ]);
+  });
+
+  it("has no page for them when nothing is retired", async () => {
+    const file = await catalogueOf(store.filter((shown) => !shown.retired));
+
+    expect(layoutOf(file)).toEqual(["table"]);
+  });
+
+  it("holds them all, each marked, when every image is retired", async () => {
+    const file = await catalogueOf(store.filter((shown) => shown.retired));
+
+    expect(layoutOf(file)).toEqual(["table"]);
+    expect(quarterOf(file, "crown.jpg")?.paragraphs[1]?.[0]?.text).toBe("Retired 1 October 2026");
   });
 });
