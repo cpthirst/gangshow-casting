@@ -188,13 +188,13 @@ describe("AppStack", () => {
       ]);
     });
 
-    it("lets a page send it an upload form and read the answer, and nothing more", () => {
+    it("lets a page send it an upload form, and read a file through its signed link, and nothing more", () => {
       const [, bucket] = filesBucket(synth().template) ?? [];
 
-      // The signed form is the only key: a plain HTML form from any site could send it anyway,
-      // so naming one origin would protect nothing (ADR 0030).
+      // The signature is the only key: a plain HTML form or link from any site could use it
+      // anyway, so naming one origin would protect nothing (ADR 0030).
       expect(bucket?.Properties.CorsConfiguration).toEqual({
-        CorsRules: [{ AllowedMethods: ["POST"], AllowedOrigins: ["*"], MaxAge: 3600 }],
+        CorsRules: [{ AllowedMethods: ["GET", "POST"], AllowedOrigins: ["*"], MaxAge: 3600 }],
       });
     });
 

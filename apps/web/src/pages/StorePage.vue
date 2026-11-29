@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { departments, ItemImageLinks, type StoreId, stores, storeTitle } from "@app/shared";
+import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { computed, nextTick, ref, shallowRef, useId, useTemplateRef, watch } from "vue";
 import FilterBar from "@/components/common/FilterBar.vue";
 import FileUpload from "@/components/production/FileUpload.vue";
@@ -19,8 +20,11 @@ import {
   storeUploadsPath,
 } from "@/services/production.ts";
 import { apiFetch, canChangeStore, sendJson } from "@/services/sign-in.ts";
+import { recordExport } from "@/services/usage.ts";
+import { downloadStoreCatalogue } from "@/services/word-export.ts";
 import { opensInBrowser, sortFiles } from "@/utils/file-display.ts";
 import { counted, textMatches } from "@/utils/filter.ts";
+import { icons } from "@/utils/icons.ts";
 import { storeImageEditFrom } from "@/utils/store-image-edit.ts";
 import { retirementFrom } from "@/utils/store-retirement.ts";
 
@@ -33,7 +37,8 @@ import { retirementFrom } from "@/utils/store-retirement.ts";
 // (FR4, FR12, FR15, FR16, FR19, FR29 to FR32). A search above the grid narrows it, and the
 // viewer, to the images whose name or description holds what's typed, retired ones included,
 // in the browser (FR33). Their checkboxes tick images to remove at once, from a Remove button
-// beside the search, keeping ticked only what the search shows (FR35).
+// beside the search, keeping ticked only what the search shows (FR35). Everyone can export a
+// store with images as a Word catalogue, built in the browser (FR20 to FR22, FR24; ADR 0022).
 
 const props = defineProps<{ store: StoreId }>();
 
@@ -76,6 +81,33 @@ watch(found, (shown) => {
   }
 });
 
+const exporting = ref(false);
+const catalogueFailed = ref(false);
+/** Screen-reader announcement of a finished export. */
+const announcement = ref("");
+// A disabled button drops keyboard focus, so it is put back once the export is over.
+const exportButton = useTemplateRef("exportButton");
+
+// The whole store, whatever the search shows, as it is in storage now. A store switched to
+// meanwhile isn't this one.
+async function exportCatalogue() {
+  if (exporting.value) return;
+  const store = props.store;
+  exporting.value = true;
+  announcement.value = "";
+  catalogueFailed.value = false;
+  const saved = await downloadStoreCatalogue(store);
+  exporting.value = false;
+  if (props.store !== store) return;
+  catalogueFailed.value = !saved;
+  if (saved) {
+    announcement.value = "Catalogue exported.";
+    recordExport("word-store-catalogue");
+  }
+  await nextTick();
+  exportButton.value?.focus();
+}
+
 let loads = 0;
 
 async function load() {
@@ -99,6 +131,7 @@ watch(
     editing.value = undefined;
     searched.value = "";
     ticked.value = [];
+    catalogueFailed.value = false;
     void load();
   },
   { immediate: true },
@@ -303,6 +336,7 @@ function controlOf(name: string, selector: string) {
 
 <template>
   <h1>{{ title }}</h1>
+  <p class="visually-hidden" role="status" data-test="announcement">{{ announcement }}</p>
   <p v-if="state.status === 'loading'">Loading…</p>
   <p v-else-if="state.status === 'error'" role="alert">Couldn't load the store's images.</p>
   <template v-else>
@@ -319,6 +353,20 @@ function controlOf(name: string, selector: string) {
     />
     <p v-if="problem" class="notice" role="alert" data-test="file-problem">{{ problem }}</p>
     <template v-if="state.links.length > 0">
+      <div class="view-bar">
+        <button
+          ref="exportButton"
+          type="button"
+          class="word-export-button"
+          :disabled="exporting"
+          @click="exportCatalogue">
+          <FontAwesomeIcon :icon="icons.exportWord" />
+          Export to Word
+        </button>
+      </div>
+      <p v-if="catalogueFailed" class="notice" role="alert" data-test="catalogue-error">
+        Couldn't export the catalogue. Try again.
+      </p>
       <FilterBar
         label="Search the store"
         clear-label="Clear"

@@ -2,7 +2,7 @@
 id: stores.E4.S1
 title: Export a store as a Word catalogue
 epic: E4
-status: ready
+status: done
 ---
 
 ## Story

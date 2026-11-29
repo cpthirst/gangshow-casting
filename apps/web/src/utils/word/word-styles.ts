@@ -5,6 +5,7 @@ import {
   ImageRun,
   type IStylesOptions,
   Paragraph,
+  Tab,
   TableCell,
   TextRun,
 } from "docx";
@@ -14,6 +15,9 @@ import { itemHeading } from "@/utils/overview.ts";
 // How the Word exports look: Word's default font, Aptos, with headings spaced more the
 // higher they are, so the document reads like one made in Word today. Sizes are in
 // half-points and spacing in twentieths of a point, as Word stores them.
+
+/** The show, as a document names it. */
+export const SHOW_NAME = "Chester Gang Show";
 
 const FONT = "Aptos";
 /** Body text: 11 pt. */
@@ -78,14 +82,17 @@ const LOGO_SIZE = { width: 180, height: 73 };
 /** A quarter of the logo's pixels, about 2.4 cm across, for pages with little room to spare. */
 export const SMALL_LOGO = { width: 90, height: 37 };
 
-/** The Chester Gang Show logo, on the left of every page's header. The image is inlined, so
- *  the document needs nothing from the network to be made. */
-export const logoHeader = (size = LOGO_SIZE) =>
+/** The Chester Gang Show logo, on the left of every page's header, with any words beside it.
+ *  The image is inlined, so the document needs nothing from the network to be made. */
+export const logoHeader = (size = LOGO_SIZE, words?: string) =>
   new Header({
     children: [
       new Paragraph({
         alignment: AlignmentType.LEFT,
-        children: [new ImageRun({ type: "jpg", data: logo, transformation: size })],
+        children: [
+          new ImageRun({ type: "jpg", data: logo, transformation: size }),
+          ...(words === undefined ? [] : [new TextRun({ children: [new Tab(), words] })]),
+        ],
       }),
     ],
   });

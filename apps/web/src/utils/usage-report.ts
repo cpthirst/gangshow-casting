@@ -40,6 +40,7 @@ const exportActivity: Record<UsageExport, string> = {
   // Said as its button and feature are.
   "excel-mic-plot": "generated the Mic Plot",
   "word-costume-sheets": "exported the Word costume sheets",
+  "word-store-catalogue": "exported a Word stores catalogue",
 };
 
 type Titles = {
@@ -107,6 +108,7 @@ const otherNames: Record<OtherFeature, string> = {
   // Named for its button, at the maintainer's choice (production-mics E3.S2).
   "export-excel-mic-plot": "Generate Mic Plot",
   "export-word-costume-sheets": "Export: Word costume sheets",
+  "export-word-store-catalogue": "Export: Word stores catalogue",
 };
 
 const isOtherFeature = (feature: UsageFeature): feature is OtherFeature =>

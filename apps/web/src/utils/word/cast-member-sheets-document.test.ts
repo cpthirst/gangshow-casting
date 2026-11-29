@@ -238,7 +238,7 @@ describe("each casting sheet's table of items", () => {
     );
 
     expect(headers).toEqual([
-      { alignments: ["left"], pictures: [logoBytes()], pictureWidths: [2.4] },
+      { text: "", fields: [], alignments: ["left"], pictures: [logoBytes()], pictureWidths: [2.4] },
     ]);
   });
 

@@ -154,26 +154,32 @@ export const columnShares = (file: Uint8Array) =>
     return widths.map((width) => Math.round((width / total) * 100));
   });
 
-/** The headers every page uses, as Word applies them to the document's sections: each
- *  header's paragraph alignments, and the bytes and width of each picture in it. */
-export function defaultHeaders(file: Uint8Array) {
+const relsOf = (files: Record<string, Uint8Array>, part: string) => {
+  const xml = strFromU8(files[part] ?? new Uint8Array());
+  return new Map(
+    [...xml.matchAll(/<Relationship [^>]*Id="([^"]+)"[^>]*Target="([^"]+)"/g)].map(
+      ([, id = "", target = ""]) => [id, target],
+    ),
+  );
+};
+
+/** The headers or footers every page uses, as Word applies them to the document's sections:
+ *  each one's text, the fields in it ("PAGE"), its paragraph alignments, and the bytes and
+ *  width of each picture in it. */
+function defaultParts(file: Uint8Array, part: "header" | "footer") {
   const files = unzipSync(file);
-  const relsOf = (part: string) => {
-    const xml = strFromU8(files[part] ?? new Uint8Array());
-    return new Map(
-      [...xml.matchAll(/<Relationship [^>]*Id="([^"]+)"[^>]*Target="([^"]+)"/g)].map(
-        ([, id = "", target = ""]) => [id, target],
-      ),
-    );
-  };
-  const documentRels = relsOf("word/_rels/document.xml.rels");
-  return [...documentXml(file).matchAll(/<w:headerReference [^>]*\/>/g)]
+  const documentRels = relsOf(files, "word/_rels/document.xml.rels");
+  return [...documentXml(file).matchAll(new RegExp(`<w:${part}Reference [^>]*/>`, "g"))]
     .filter(([reference]) => reference.includes('w:type="default"'))
     .map(([reference]) => {
       const target = documentRels.get(/r:id="([^"]+)"/.exec(reference)?.[1] ?? "") ?? "";
       const xml = strFromU8(files[`word/${target}`] ?? new Uint8Array());
-      const pictures = relsOf(`word/_rels/${target}.rels`);
+      const pictures = relsOf(files, `word/_rels/${target}.rels`);
       return {
+        text: textOf(xml),
+        fields: [...xml.matchAll(/<w:instrText[^>]*>([^<]*)<\/w:instrText>/g)].map(
+          ([, field = ""]) => field.trim(),
+        ),
         alignments: [...xml.matchAll(/<w:jc w:val="([^"]+)"\/>/g)].map(([, value]) => value),
         pictures: [...xml.matchAll(/<a:blip r:embed="([^"]+)"/g)].map(
           ([, id = ""]) => files[`word/${pictures.get(id) ?? ""}`],
@@ -184,6 +190,36 @@ export function defaultHeaders(file: Uint8Array) {
         ),
       };
     });
+}
+
+/** The headers every page uses. */
+export const defaultHeaders = (file: Uint8Array) => defaultParts(file, "header");
+
+/** The footers every page uses. */
+export const defaultFooters = (file: Uint8Array) => defaultParts(file, "footer");
+
+/** Each table cell's content, a row each, across every table in the document, top to bottom:
+ *  the runs of each paragraph with text, and each picture's bytes and size in twentieths of a
+ *  point, as the page's widths and heights are. */
+export function cellContents(file: Uint8Array) {
+  const files = unzipSync(file);
+  const rels = relsOf(files, "word/_rels/document.xml.rels");
+  // Word stores a picture's size in EMUs, 635 to the twentieth of a point.
+  const twips = (emus = "") => Number(emus) / 635;
+  return rowsOf(documentXml(file)).map((row) =>
+    cellsOf(row).map((cell) => ({
+      paragraphs: [...cell.matchAll(/<w:p(?:\s[^>]*)?>.*?<\/w:p>/gs)]
+        .map(([paragraph]) => runsOf(paragraph).filter((run) => run.text !== ""))
+        .filter((runs) => runs.length > 0),
+      pictures: [
+        ...cell.matchAll(/<wp:extent cx="(\d+)" cy="(\d+)".*?<a:blip r:embed="([^"]+)"/gs),
+      ].map(([, cx, cy, id = ""]) => ({
+        bytes: files[`word/${rels.get(id) ?? ""}`],
+        width: twips(cx),
+        height: twips(cy),
+      })),
+    })),
+  );
 }
 
 /** The Chester Gang Show logo every document's header carries, as the file in assets. */
