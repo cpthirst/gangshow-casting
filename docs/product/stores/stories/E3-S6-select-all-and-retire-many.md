@@ -101,3 +101,4 @@ Then the page says the Props store has no images yet
   - Select all ticks only what the search shows.
   - Retire and Remove show from one ticked image.
 - Out of scope: restoring many at once; ticking on the production file pages; a select-all checkbox in place of the button.
+- The pattern is recorded for every list that selects many in [ADR 0044](../../../adr/0044-selecting-many-in-a-list.md).

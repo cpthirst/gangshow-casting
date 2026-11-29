@@ -384,6 +384,7 @@ These cover humans and agents alike, and `pnpm install` installs them.
 | [0041](docs/adr/0041-branded-managed-login.md) | Cognito's sign-in pages use its newer managed login, branded for iCUE in the CDK app (the app's small logo, and colours read from its stylesheet, light only) on the Essentials plan; the branding is never edited in the console |
 | [0042](docs/adr/0042-image-gallery-on-production-file-pages.md) | Images on the Production file pages show in a plain CSS thumbnail grid above Other Files, opening in PhotoSwipe 5 (v-viewer the runner-up); signed links in one request and `img-src` for the files bucket come with it |
 | [0043](docs/adr/0043-stores-images-outside-every-production.md) | The Scenery, Props and Wardrobe stores keep their images in the files bucket under `stores/<store>/`, outside every production's folder, so no production change reaches them; descriptions are table rows in a `STORE#<store>` partition |
+| [0044](docs/adr/0044-selecting-many-in-a-list.md) | Lists that select many tick their items and act on them from a selection bar through `FilterBar`: fixed to the foot of the screen on phones, on the count's row under the search on desktop, so the first tick moves nothing; counted in the list's own word, with requests sent six at a time |
 
 ---
 
