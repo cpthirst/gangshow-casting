@@ -10,30 +10,30 @@
     "test:e2e": "playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "^1.64.1",
+    "@playwright/test": "^1.65.2",
     "@types/sortablejs": "^1.15.9",
-    "@vitejs/plugin-vue": "^6.0.9",
-    "@vue/test-utils": "^2.5.1",
-    "fflate": "^0.8.3",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "@vue/test-utils": "^2.6.0",
+    "fflate": "^0.8.4",
     "happy-dom": "^20.14.5",
     "typescript": "^6.0.3",
-    "vite": "^8.3.2",
-    "vue-tsc": "^3.3.12"
+    "vite": "^8.4.2",
+    "vue-tsc": "^3.4.1"
   },
   "dependencies": {
     "@app/shared": "workspace:*",
-    "@fontsource-variable/nunito-sans": "^5.3.0",
+    "@fontsource-variable/nunito-sans": "^5.3.1",
     "@fortawesome/fontawesome-svg-core": "^7.3.1",
     "@fortawesome/free-solid-svg-icons": "^7.3.1",
     "@fortawesome/vue-fontawesome": "^3.3.3",
-    "chart.js": "^4.5.1",
-    "docx": "9.8.1",
+    "chart.js": "^4.6.3",
+    "docx": "9.16.2",
     "oidc-client-ts": "^3.5.0",
     "photoswipe": "5.4.4",
     "sortablejs": "^1.15.7",
-    "vue": "^3.5.43",
-    "vue-chartjs": "^5.3.3",
-    "vue-router": "^5.4.0",
-    "write-excel-file": "^4.1.1"
+    "vue": "^3.5.47",
+    "vue-chartjs": "^5.3.7",
+    "vue-router": "^5.6.1",
+    "write-excel-file": "^4.1.10"
   }
 }
