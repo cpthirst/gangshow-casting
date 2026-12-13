@@ -388,17 +388,17 @@ describe("the Costume Sheets document", () => {
       await costumeSheetsOf([alex], [], { instructions, contactEmail: "wardrobe@example.org" }),
     );
 
-    const italic = (text: string) =>
+    const paragraph = (text: string) =>
       blocks.find((block) => block.kind === "paragraph" && block.text === text);
     for (const line of [
       "All Gang to have:-",
       "Black pumps and black ankle socks",
       "Any problems wardrobe@example.org",
     ]) {
-      const found = italic(line);
+      const found = paragraph(line);
       expect(found?.kind === "paragraph" && found.runs.every((run) => run.italic), line).toBe(true);
     }
-    const nameEverything = italic("PLEASE NAME EVERYTHING!");
+    const nameEverything = paragraph("PLEASE NAME EVERYTHING!");
     expect(
       nameEverything?.kind === "paragraph" && nameEverything.runs.some((run) => run.italic),
     ).toBe(false);
