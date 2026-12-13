@@ -1,6 +1,7 @@
 import {
   CastList,
   CostumeList,
+  CostumeSheetHeading,
   ItemNoteList,
   MicPlotList,
   PropList,
@@ -12,6 +13,7 @@ import { propsListOf } from "@/utils/props.ts";
 import { loadRequired } from "./load-data.ts";
 import {
   castPath,
+  costumeSheetHeadingPath,
   costumesPath,
   departmentNotesPath,
   micPlotPath,
@@ -36,14 +38,15 @@ export async function latestShow() {
 
 export type LatestCostumeSheets = Awaited<ReturnType<typeof latestCostumeSheets>>;
 
-/** The casting and every costume as saved right now (production-costume-sheets FR9). Throws
- *  if anything it needs can't be loaded. */
+/** The casting, every costume and what heads every sheet, as saved right now
+ *  (production-costume-sheets FR9, FR18). Throws if anything it needs can't be loaded. */
 export async function latestCostumeSheets() {
-  const [show, { costumes }] = await Promise.all([
+  const [show, { costumes }, heading] = await Promise.all([
     latestShow(),
     loadRequired(costumesPath(), CostumeList),
+    loadRequired(costumeSheetHeadingPath(), CostumeSheetHeading),
   ]);
-  return { ...show, costumes };
+  return { ...show, costumes, heading };
 }
 
 /** The production's title and its props list as saved right now, with the casting as it is

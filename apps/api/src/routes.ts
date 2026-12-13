@@ -8,8 +8,10 @@ import { createUpdateRole } from "#/casting/roles/update-role.ts";
 import type { Handler } from "#/http/handler.ts";
 import { createGetItemNotes } from "#/item-notes/get-item-notes.ts";
 import { createSaveItemNote } from "#/item-notes/save-item-note.ts";
+import { createGetCostumeSheetHeading } from "#/production/costumes/get-costume-sheet-heading.ts";
 import { createGetCostumes } from "#/production/costumes/get-costumes.ts";
 import { createSaveCostume } from "#/production/costumes/save-costume.ts";
+import { createSaveCostumeSheetHeading } from "#/production/costumes/save-costume-sheet-heading.ts";
 import { createCountItemFiles } from "#/production/item-files/count-item-files.ts";
 import { createDeleteItemFile } from "#/production/item-files/delete-item-file.ts";
 import { createGetItemFileLink } from "#/production/item-files/get-item-file-link.ts";
@@ -74,6 +76,7 @@ export function createRoutes(
     sfxNotes,
     wardrobeNotes,
     costumes,
+    costumeSheetHeadings,
     micPlots,
     micPlotNotes,
     productions,
@@ -183,6 +186,10 @@ export function createRoutes(
       runningOrders,
       roles,
     ),
+    "GET /api/productions/{productionId}/costume-sheet-heading":
+      createGetCostumeSheetHeading(costumeSheetHeadings),
+    "PUT /api/productions/{productionId}/costume-sheet-heading":
+      createSaveCostumeSheetHeading(costumeSheetHeadings),
     "GET /api/productions/{productionId}/mic-plot": createGetMicPlot(micPlots),
     "PUT /api/productions/{productionId}/items/{itemId}/mic-plot": createAllocateMic(
       micPlots,

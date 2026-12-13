@@ -3016,6 +3016,119 @@
         }
       }
     },
+    "/api/productions/{productionId}/costume-sheet-heading": {
+      "get": {
+        "tags": [
+          "Costumes"
+        ],
+        "summary": "What heads every costume sheet",
+        "description": "**Needs:** anyone signed in.",
+        "x-permission": {
+          "who": "anyone signed in"
+        },
+        "parameters": [
+          {
+            "name": "productionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,40}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The instructions and Wardrobe contact email, each \"\" when unset; revision 0 if none is saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostumeSheetHeading"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "The production id isn't well formed."
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Costumes"
+        ],
+        "summary": "Save what heads every costume sheet",
+        "description": "**Needs:** admins. Both fields are trimmed, and \"\" empties one. Send revision 0 for a first save.",
+        "x-permission": {
+          "who": "admins"
+        },
+        "parameters": [
+          {
+            "name": "productionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,40}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveCostumeSheetHeadingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The saved heading.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostumeSheetHeading"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body doesn't fit the schema."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "The production isn't the newest. Past productions are view only, for admins too. Or: Only admins can do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PastProductionRefusal"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Message"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The production id isn't well formed."
+          },
+          "409": {
+            "description": "Someone else saved first: the revision sent is out of date."
+          }
+        }
+      }
+    },
     "/api/productions/{productionId}/mic-plot": {
       "get": {
         "tags": [
@@ -4776,6 +4889,52 @@
         ],
         "additionalProperties": false
       },
+      "CostumeSheetHeading": {
+        "type": "object",
+        "properties": {
+          "productionId": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,40}$"
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "contactEmail": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": ""
+              },
+              {
+                "type": "string",
+                "maxLength": 254,
+                "format": "email",
+                "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+              }
+            ]
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "number",
+                "const": 0
+              }
+            ]
+          }
+        },
+        "required": [
+          "productionId",
+          "instructions",
+          "contactEmail",
+          "revision"
+        ],
+        "additionalProperties": false
+      },
       "CreatedAccount": {
         "type": "object",
         "properties": {
@@ -5887,6 +6046,28 @@
           "fromWardrobe",
           "fromCastMember",
           "notes",
+          "revision"
+        ],
+        "additionalProperties": false
+      },
+      "SaveCostumeSheetHeadingRequest": {
+        "type": "object",
+        "properties": {
+          "instructions": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "contactEmail": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "instructions",
+          "contactEmail",
           "revision"
         ],
         "additionalProperties": false

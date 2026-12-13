@@ -62,6 +62,8 @@ interface SheetKind<Show extends LatestShow> {
   /** Whether those cells are cross-hatched where they're blank, so the cast see they were
    *  left blank on purpose rather than missed. */
   hatchesBlanks: boolean;
+  /** What every page says between the person's details and their table. */
+  introOf: (show: Show) => Paragraph[];
 }
 
 /** A line of a cell's text. */
@@ -90,7 +92,28 @@ const castingSheets: SheetKind<LatestShow> = {
     [rolesHeld(show.roles, member, itemId).length > 0 ? TICK : ""],
   ],
   hatchesBlanks: false,
+  introOf: () => [],
 };
+
+/** Larger than the 11 pt body text, in half-points: 14 pt. */
+const NAME_EVERYTHING_SIZE = 28;
+
+/** The same on every costume sheet (production-costume-sheets FR18): PLEASE NAME EVERYTHING!,
+ *  then the production's instructions line by line, then who to contact, each left out when
+ *  it's empty. */
+function costumeSheetIntro({ heading }: LatestCostumeSheets) {
+  const line = (text: string) => new Paragraph({ children: [new TextRun({ text })] });
+  const instructions = heading.instructions === "" ? [] : heading.instructions.split("\n");
+  const contact = heading.contactEmail === "" ? [] : [`Any problems ${heading.contactEmail}`];
+  return [
+    new Paragraph({
+      children: [
+        new TextRun({ text: "PLEASE NAME EVERYTHING!", bold: true, size: NAME_EVERYTHING_SIZE }),
+      ],
+    }),
+    ...[...instructions, ...contact].map(line),
+  ];
+}
 
 /** A row for each role the person holds in the item, in its role order: a tick over the
  *  role's name, as "(Narrator)" in italics, then what they wear in it; never the costume's
@@ -114,6 +137,7 @@ const costumeSheets: SheetKind<LatestCostumeSheets> = {
     });
   },
   hatchesBlanks: true,
+  introOf: costumeSheetIntro,
 };
 
 /** "Scouts · 1st Anytown", leaving out whatever isn't set: never the screen's "Not set" on
@@ -235,6 +259,7 @@ function sheetOf<Show extends LatestShow>(
       children: [new TextRun({ text: `${member.firstName} ${member.lastName}` })],
     }),
     ...(details === "" ? [] : [new Paragraph({ children: [new TextRun({ text: details })] })]),
+    ...kind.introOf(show),
     itemsTable(kind, show, halves, member),
   ];
 }

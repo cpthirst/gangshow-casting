@@ -21,7 +21,9 @@ import {
   SFX_NOTES_FILE,
   WARDROBE_NOTES_FILE,
 } from "#/item-notes/item-note-store.ts";
+import { fileCostumeSheetHeadingStore } from "#/production/costumes/costume-sheet-heading-store.ts";
 import { fileCostumeStore } from "#/production/costumes/costume-store.ts";
+import { dynamoCostumeSheetHeadingStore } from "#/production/costumes/dynamo-costume-sheet-heading-store.ts";
 import { dynamoCostumeStore } from "#/production/costumes/dynamo-costume-store.ts";
 import {
   folderItemFileStore,
@@ -96,6 +98,7 @@ export function fileStores(dataDir: string) {
     micPlotNotes: fileItemNoteStore(dataDir, MIC_PLOT_NOTES_FILE),
     micPlots: fileMicPlotStore(dataDir),
     productions: fileProductionListStore(dataDir),
+    costumeSheetHeadings: fileCostumeSheetHeadingStore(dataDir),
     storeDescriptions: fileStoreDescriptionStore(dataDir),
   };
 }
@@ -120,17 +123,19 @@ export function remoteStores(db: DynamoDBDocumentClient, table: string): Stores 
     micPlotNotes: dynamoItemNoteStore(db, table, MIC_PLOT_NOTE),
     micPlots: dynamoMicPlotStore(db, table),
     productions: dynamoProductionListStore(db, table),
+    costumeSheetHeadings: dynamoCostumeSheetHeadingStore(db, table),
     storeDescriptions: dynamoStoreDescriptionStore(db, table),
   };
 }
 
-/** The stores not kept per item: everything else is. The stores' descriptions are kept outside
- *  every production (ADR 0043). */
+/** The stores not kept per item: everything else is. The costume sheets' heading is one per
+ *  production; the stores' descriptions are kept outside every production (ADR 0043). */
 export const showWideStores = [
   "runningOrders",
   "cast",
   "removeCastMember",
   "productions",
+  "costumeSheetHeadings",
   "storeDescriptions",
 ] as const satisfies readonly (keyof Stores)[];
 

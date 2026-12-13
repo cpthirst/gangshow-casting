@@ -93,6 +93,11 @@ export const propPath = (propId: number) => `${propsPath()}/${propId}`;
 /** Every costume in the production (production-costume-sheets FR4). */
 export const costumesPath = () => `${productionPath()}/costumes`;
 
+/** What heads every costume sheet in a production, the open one unless another is named
+ *  (production-costume-sheets FR17). */
+export const costumeSheetHeadingPath = (production?: string) =>
+  `${production === undefined ? productionPath() : `${PRODUCTIONS_PATH}/${production}`}/costume-sheet-heading`;
+
 /** Where one of the item's costume rows is saved. */
 export const saveCostumePath = (itemId: string) => `${itemPath(itemId)}/costumes`;
 

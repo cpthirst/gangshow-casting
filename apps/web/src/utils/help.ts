@@ -639,7 +639,12 @@ export const pageHelp: PageHelp[] = [
       },
       {
         name: "Add production",
-        does: "Starts a new production for a four-digit year later than the newest. It starts empty: nothing carries over from earlier years. Everyone opens it from their next page load.",
+        does: "Starts a new production for a four-digit year later than the newest. It starts empty but for a copy of the newest's Costume sheets: no cast, items or casting carry over. Everyone opens it from their next page load.",
+        access: "admins",
+      },
+      {
+        name: "Costume sheets",
+        does: 'What heads every costume sheet in the newest production, under PLEASE NAME EVERYTHING!: the Instructions, as typed, and "Any problems" with the Wardrobe contact email. Either can be left empty. A new production starts with a copy, to change for its year.',
         access: "admins",
       },
       {

@@ -1,4 +1,10 @@
-import { type CastMember, type Costume, type Role, unprintedHeadingColour } from "@app/shared";
+import {
+  type CastMember,
+  type Costume,
+  type CostumeSheetHeading,
+  type Role,
+  unprintedHeadingColour,
+} from "@app/shared";
 import { Packer } from "docx";
 import { describe, expect, it } from "vitest";
 import {
@@ -10,7 +16,7 @@ import {
   samPatel,
   smee,
 } from "@/utils/casting.fixture.ts";
-import { alexAsHook } from "@/utils/costumes.fixture.ts";
+import { alexAsHook, noCostumeSheetHeading } from "@/utils/costumes.fixture.ts";
 import { anItem, aRunningOrder } from "@/utils/running-order.fixture.ts";
 import { castingSheetsDocument, costumeSheetsDocument } from "./cast-member-sheets-document.ts";
 import {
@@ -26,6 +32,7 @@ import {
 } from "./docx.fixture.ts";
 
 // Made-up names only: tests never use the real cast (CLAUDE.md safeguarding).
+const noHeading = noCostumeSheetHeading();
 let nextId = 1;
 const member = (
   firstName: string,
@@ -98,6 +105,14 @@ describe("the Casting Sheets document", () => {
       "Heading2: Ava Example",
       "-: Scouts · 1st Anytown",
     ]);
+  });
+
+  it("has nothing between the person's details and their table: no costume sheet heading", async () => {
+    const sheets = pages(
+      readDocx(await sheetsOf([member("Ava", "Example", "scouts", "1st Anytown")])),
+    );
+
+    expect(sheets[0]).toHaveLength(3);
   });
 
   it("lists a Beaver under Beavers, before the older sections", async () => {
@@ -280,12 +295,17 @@ describe("the Costume Sheets document", () => {
     joCostume(smee, "Striped shirt", "Red hat"),
   ];
 
-  async function costumeSheetsOf(cast: CastMember[], extraRoles: Role[] = []) {
+  async function costumeSheetsOf(
+    cast: CastMember[],
+    extraRoles: Role[] = [],
+    heading: Partial<CostumeSheetHeading> = {},
+  ) {
     const doc = costumeSheetsDocument({
       order: show,
       roles: [...roles, ...extraRoles],
       cast,
       costumes,
+      heading: { ...noHeading, ...heading },
     });
     return new Uint8Array(await Packer.toBuffer(doc));
   }
@@ -316,10 +336,58 @@ describe("the Costume Sheets document", () => {
   it("has a page for each person in section order, headed with the show, their name, section and group", async () => {
     const sheets = pages(readDocx(await costumeSheetsOf([sam, jo, alex])));
 
-    expect(sheets).toEqual([
+    expect(sheets.map((page) => page.slice(0, 3))).toEqual([
       ["Heading1: Gang Show 2027", "Heading2: Alex Morgan", "-: Scouts · 1st Anytown"],
       ["Heading1: Gang Show 2027", "Heading2: Jo Brown", "-: Explorers · Anytown Unit"],
-      ["Heading1: Gang Show 2027", "Heading2: Sam Patel"],
+      ["Heading1: Gang Show 2027", "Heading2: Sam Patel", NAME_EVERYTHING],
+    ]);
+  });
+
+  const NAME_EVERYTHING = "-: PLEASE NAME EVERYTHING!";
+  const instructions = "All Gang to have:-\nBlack pumps and black ankle socks";
+
+  it("heads every page, before its table, with PLEASE NAME EVERYTHING!, the instructions line by line and who to contact", async () => {
+    const blocks = readDocx(
+      await costumeSheetsOf([alex, jo], [], {
+        instructions,
+        contactEmail: "wardrobe@example.org",
+      }),
+    );
+
+    const beforeEachTable = blocks.flatMap((block, i) =>
+      block.kind === "table" ? [pages(blocks.slice(0, i)).at(-1)?.slice(3)] : [],
+    );
+    const heading = [
+      NAME_EVERYTHING,
+      "-: All Gang to have:-",
+      "-: Black pumps and black ankle socks",
+      "-: Any problems wardrobe@example.org",
+    ];
+    expect(beforeEachTable).toEqual([heading, heading]);
+  });
+
+  it("sets PLEASE NAME EVERYTHING! in bold, larger than the instructions", async () => {
+    const xml = documentXml(await costumeSheetsOf([alex], [], { instructions }));
+
+    const run = /<w:r>(?:(?!<w:r>).)*?PLEASE NAME EVERYTHING!<\/w:t><\/w:r>/s.exec(xml)?.[0] ?? "";
+    expect(run).toMatch(/<w:b\/>/);
+    expect(run).toMatch(/<w:sz w:val="(\d+)"\/>/);
+    expect(Number(/<w:sz w:val="(\d+)"\/>/.exec(run)?.[1])).toBeGreaterThan(22);
+  });
+
+  it("has only PLEASE NAME EVERYTHING! before the table when nothing is saved", async () => {
+    const sheets = pages(readDocx(await costumeSheetsOf([alex])));
+
+    expect(sheets[0]?.slice(3)).toEqual([NAME_EVERYTHING]);
+  });
+
+  it("leaves out the contact line when there's no email", async () => {
+    const sheets = pages(readDocx(await costumeSheetsOf([alex], [], { instructions })));
+
+    expect(sheets[0]?.slice(3)).toEqual([
+      NAME_EVERYTHING,
+      "-: All Gang to have:-",
+      "-: Black pumps and black ankle socks",
     ]);
   });
 
@@ -401,6 +469,7 @@ describe("the Costume Sheets document", () => {
         joCostume(pirates, "Bandana", "Boots"),
         { ...joCostume(pirates, "Eyepatch", "Sandals"), castMemberId: sam.id },
       ],
+      heading: noHeading,
     });
 
     const [joRows, samRows] = itemRowsOf(new Uint8Array(await Packer.toBuffer(doc)));
@@ -425,6 +494,7 @@ describe("the Costume Sheets document", () => {
       roles,
       cast: [alex],
       costumes: [{ ...alexAsHook, fromCastMember: "" }],
+      heading: noHeading,
     });
 
     const rows = hatchingOf(new Uint8Array(await Packer.toBuffer(doc)));
@@ -452,7 +522,13 @@ describe("what the casting and costume sheets share", () => {
   const show = aRunningOrder([anItem("Opening"), anItem("Bonus Sketch", { printed: false })]);
   const sheets = {
     casting: castingSheetsDocument({ order: show, roles: [], cast: [ava] }),
-    costume: costumeSheetsDocument({ order: show, roles: [], cast: [ava], costumes: [] }),
+    costume: costumeSheetsDocument({
+      order: show,
+      roles: [],
+      cast: [ava],
+      costumes: [],
+      heading: noHeading,
+    }),
   };
 
   it.each(Object.entries(sheets))(

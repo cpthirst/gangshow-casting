@@ -1,5 +1,6 @@
 import { inMemoryRoleStore } from "#/casting/roles/role-store.ts";
 import { inMemoryItemNoteStore } from "#/item-notes/item-note-store.ts";
+import { inMemoryCostumeSheetHeadingStore } from "#/production/costumes/costume-sheet-heading-store.ts";
 import { inMemoryCostumeStore } from "#/production/costumes/costume-store.ts";
 import type { ItemFileStore, ItemFileStores } from "#/production/item-files/item-file-store.ts";
 import { inMemoryMicPlotStore } from "#/production/mic-plot/mic-plot-store.ts";
@@ -30,6 +31,7 @@ export function inMemoryStores(given: Partial<Stores> = {}): Stores {
     micPlots: inMemoryMicPlotStore(),
     micPlotNotes: inMemoryItemNoteStore(),
     productions: inMemoryProductionListStore(),
+    costumeSheetHeadings: inMemoryCostumeSheetHeadingStore(),
     storeDescriptions: inMemoryStoreDescriptionStore(),
     removeCastMember: uncastThenRemove(cast, roles, costumes),
     ...given,
