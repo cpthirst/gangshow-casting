@@ -1,7 +1,10 @@
 import { type CostumeSheetHeading, SaveCostumeSheetHeadingRequest } from "@app/shared";
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { h } from "vue";
+import { createMemoryHistory, createRouter, RouterView } from "vue-router";
 import { json } from "@/app.fixture.ts";
+import * as confirmDialog from "@/components/common/ConfirmDialog.fixture.ts";
 import { noCostumeSheetHeading } from "@/utils/costumes.fixture.ts";
 import CostumeSheetHeadingForm from "./CostumeSheetHeadingForm.vue";
 
@@ -32,13 +35,25 @@ function apiHolds(held = aHeading(), answerSave?: () => Response) {
   return Object.assign(fetch, { replace: (heading: CostumeSheetHeading) => (current = heading) });
 }
 
+/** The form on a page, with the app's one dialog, and somewhere else to go. */
 async function openForm() {
-  const wrapper = mount(CostumeSheetHeadingForm, {
-    props: { production: "2027" },
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      {
+        path: "/productions",
+        component: { render: () => h(CostumeSheetHeadingForm, { production: "2027" }) },
+      },
+      { path: "/elsewhere", component: { render: () => null } },
+    ],
+  });
+  await router.push("/productions");
+  const wrapper = mount(confirmDialog.withConfirmDialog(RouterView), {
+    global: { plugins: [router] },
     attachTo: document.body,
   });
   await flushPromises();
-  return wrapper;
+  return Object.assign(wrapper, { router });
 }
 
 const instructions = (wrapper: VueWrapper) =>
@@ -130,7 +145,42 @@ describe("the costume sheets' heading form", () => {
     await saveAs(wrapper, "x".repeat(2001), "");
 
     expect(saves(fetch)).toHaveLength(0);
-    expect(wrapper.get("[role=alert]").text()).toContain("2,000 characters");
+    const describedBy = instructions(wrapper).attributes("aria-describedby")?.split(" ") ?? [];
+    const described = describedBy.map((id) => wrapper.get(`#${id}`).text()).join(" ");
+    expect(described).toContain("2,000 characters");
+    expect(instructions(wrapper).attributes("aria-invalid")).toBe("true");
+  });
+
+  it("gives the instructions the form's whole row", async () => {
+    apiHolds();
+    const wrapper = await openForm();
+
+    expect(instructions(wrapper).element.closest(".field")?.classList).toContain("wide");
+  });
+
+  it("asks before leaving with unsaved changes", async () => {
+    apiHolds();
+    const wrapper = await openForm();
+    await instructions(wrapper).setValue("Black pumps");
+
+    const leaving = wrapper.router.push("/elsewhere");
+    const asked = await confirmDialog.answerIfAsked(false);
+    await leaving;
+
+    expect(asked?.question).toMatch(/unsaved/);
+    expect(wrapper.router.currentRoute.value.path).toBe("/productions");
+  });
+
+  it("leaves without asking once saved", async () => {
+    apiHolds();
+    const wrapper = await openForm();
+    await saveAs(wrapper, "Black pumps", "");
+
+    const leaving = wrapper.router.push("/elsewhere");
+    const asked = await confirmDialog.answerIfAsked(false);
+    await leaving;
+
+    expect(asked).toBeUndefined();
   });
 
   it("shows what someone else saved first when its save is refused as stale", async () => {

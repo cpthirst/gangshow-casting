@@ -2,7 +2,7 @@
 id: production-costume-sheets.E2.S4
 title: Head every costume sheet with "PLEASE NAME EVERYTHING!", instructions and a Wardrobe contact
 epic: E2
-status: in-progress
+status: done
 ---
 
 ## Story
