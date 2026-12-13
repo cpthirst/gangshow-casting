@@ -72,7 +72,7 @@ Then each of Alex's and Jo's pages has, after their name, section and group and 
 
 ### AC12: PLEASE NAME EVERYTHING! stands out
 When the costume sheets are generated
-Then "PLEASE NAME EVERYTHING!" is bold and larger than the instructions
+Then "PLEASE NAME EVERYTHING!" is bold, red and larger than the instructions
 
 ### AC13: Empty settings leave only PLEASE NAME EVERYTHING!
 Given 2027's Costume sheets has nothing saved
@@ -93,9 +93,15 @@ Then no page has "PLEASE NAME EVERYTHING!", the instructions or the email
 Given I open Help for the Productions page
 Then it describes the Costume sheets form: what each field is for, that it prints at the top of every costume sheet, that a new production starts with the previous one's, and that only Admins change it
 
+### AC17: The costume sheets are one font size smaller
+When the costume sheets are generated
+Then their text is 10 pt, their headings 16 and 12 pt, and "PLEASE NAME EVERYTHING!" 12 pt, each one Word size down from the other documents'
+And each item row is two lines of 10 pt text tall
+And the casting sheets keep their 11 pt text
+
 ## Notes
 
-- FRs: FR17, FR18
+- FRs: FR17, FR18, FR19
 - Depends on: ADR 0045 accepted
 - Larger than ~400 lines (a record with file and Dynamo stores, a route, the form, the copy on start and the sheet heading). It stays whole at the user's request (2026-12-13).
 - The settings are one record per production, with a revision for stale saves, as an item's notes are: reuse the notes' save-and-refuse shapes and stale-save flow rather than copying them (CLAUDE.md, "Extend the shared piece").
@@ -104,4 +110,5 @@ Then it describes the Costume sheets form: what each field is for, that it print
 - The heading is the costume sheets' kind's choice, through the shared sheet document, as the hatching is (E2.S3): not a copy of the sheet. The settings join the costume sheets' existing load.
 - Text is shown as text, never as markup, on the page and in Word.
 - Tests use made-up text and `example.org` addresses only.
+- AC17 and the red in AC12 were added 2026-12-13, at the user's request, before the PR merged.
 - Out of scope: a settings page of its own; other departments' settings; the heading on the casting sheets, props list or mic plot.

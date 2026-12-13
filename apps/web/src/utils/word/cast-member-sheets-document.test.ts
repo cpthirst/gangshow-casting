@@ -367,14 +367,25 @@ describe("the Costume Sheets document", () => {
     expect(beforeEachTable).toEqual([heading, heading]);
   });
 
-  it("sets PLEASE NAME EVERYTHING! in bold, larger than the body text", async () => {
+  it("sets PLEASE NAME EVERYTHING! in bold red, 12 pt, larger than the body text", async () => {
     const file = await costumeSheetsOf([alex], [], { instructions });
 
     const xml = documentXml(file);
     const run = /<w:r>(?:(?!<w:r>).)*?PLEASE NAME EVERYTHING!<\/w:t><\/w:r>/s.exec(xml)?.[0] ?? "";
     expect(run).toMatch(/<w:b\/>/);
+    expect(run).toContain('<w:color w:val="C00000"/>');
     const size = Number(/<w:sz w:val="(\d+)"\/>/.exec(run)?.[1]);
+    expect(size).toBe(24);
     expect(size).toBeGreaterThan(styleOf(file, "defaults").size ?? Number.POSITIVE_INFINITY);
+  });
+
+  it("sets every style one Word size smaller than the other documents: 10 pt text, 16 and 12 pt headings", async () => {
+    const file = await costumeSheetsOf([alex]);
+
+    // In half-points, as Word stores them.
+    expect(
+      ["defaults", "Heading1", "Heading2", "Heading3"].map((id) => styleOf(file, id).size),
+    ).toEqual([20, 32, 24, 22]);
   });
 
   it("has only PLEASE NAME EVERYTHING! before the table when nothing is saved", async () => {
@@ -544,14 +555,17 @@ describe("what the casting and costume sheets share", () => {
     },
   );
 
+  // Two lines of their text (a line is 1.2 times the size), in twentieths of a point, for
+  // each item, the unprinted one included: 11 pt on the casting sheets, 10 pt on the costume.
+  const rowHeight = { casting: 528, costume: 480 };
+
   it.each(Object.entries(sheets))(
-    "the %s sheets make every item row two lines of text tall",
-    async (_kind, doc) => {
+    "the %s sheets make every item row two lines of their text tall",
+    async (kind, doc) => {
       const file = new Uint8Array(await Packer.toBuffer(doc));
 
-      // Two lines of 11 pt text (a line is 1.2 times the size), in twentieths of a point,
-      // for each item, the unprinted one included.
-      expect(rowHeights(file).filter((height) => height !== undefined)).toEqual([528, 528]);
+      const height = rowHeight[kind as keyof typeof rowHeight];
+      expect(rowHeights(file).filter((row) => row !== undefined)).toEqual([height, height]);
     },
   );
 });

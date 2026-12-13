@@ -22,12 +22,16 @@ import { sortRoles } from "@/utils/roles.ts";
 import { runningClock } from "@/utils/running-order.ts";
 import {
   A4,
+  asItIs,
+  BODY_SIZE,
   CELL_SPACING,
-  LINE_HEIGHT,
+  lineHeightOf,
   logoHeader,
+  oneSizeSmaller,
+  type Sizing,
   SMALL_LOGO,
   widthsOf,
-  wordStyles,
+  wordStylesSized,
 } from "./word-styles.ts";
 
 // A sheet for every cast member, to print and hand out, in two kinds that share one layout:
@@ -38,11 +42,11 @@ import {
 // name, section and group: a sheet handed to a young person shows nobody else's details
 // (ADR 0022).
 
-// In twentieths of a point. A4 with narrow margins, and item rows two lines of text tall.
-// A long show carries on over the page, header row repeated. The logo is small and a
+// In twentieths of a point. A4 with narrow margins, and item rows two lines of their text
+// tall. A long show carries on over the page, header row repeated. The logo is small and a
 // quarter inch from the top, so it takes little room from the items.
 const MARGIN = { top: 720, bottom: 720, left: 1080, right: 1080, header: 360 };
-const ITEM_ROW_HEIGHT = 2 * LINE_HEIGHT;
+const itemRowHeight = (sized: Sizing) => 2 * lineHeightOf(sized(BODY_SIZE));
 
 interface Column {
   name: string;
@@ -64,6 +68,8 @@ interface SheetKind<Show extends LatestShow> {
   hatchesBlanks: boolean;
   /** What every page says between the person's details and their table. */
   introOf: (show: Show) => Paragraph[];
+  /** Every text size, as the kind sets it. */
+  sized: Sizing;
 }
 
 /** A line of a cell's text. */
@@ -93,10 +99,17 @@ const castingSheets: SheetKind<LatestShow> = {
   ],
   hatchesBlanks: false,
   introOf: () => [],
+  sized: asItIs,
 };
 
-/** Larger than the 11 pt body text, in half-points: 14 pt. */
-const NAME_EVERYTHING_SIZE = 28;
+/** The costume sheets' text, every size one smaller than the other documents' (changed
+ *  2026-12-13 at the user's request), so more fits on a page. */
+const costumeSized = oneSizeSmaller;
+
+/** Larger than the body text: 14 pt, one size smaller as the rest are, so 12 pt. */
+const NAME_EVERYTHING_SIZE = costumeSized(28);
+/** Word's standard Dark Red, which reads better on paper than pure red. */
+const NAME_EVERYTHING_COLOUR = "C00000";
 
 /** The same on every costume sheet (production-costume-sheets FR18): PLEASE NAME EVERYTHING!,
  *  then the production's instructions line by line, then who to contact, each left out when
@@ -108,7 +121,12 @@ function costumeSheetIntro({ heading }: LatestCostumeSheets) {
   return [
     new Paragraph({
       children: [
-        new TextRun({ text: "PLEASE NAME EVERYTHING!", bold: true, size: NAME_EVERYTHING_SIZE }),
+        new TextRun({
+          text: "PLEASE NAME EVERYTHING!",
+          bold: true,
+          size: NAME_EVERYTHING_SIZE,
+          color: NAME_EVERYTHING_COLOUR,
+        }),
       ],
     }),
     ...[...instructions, ...contact].map(line),
@@ -138,6 +156,7 @@ const costumeSheets: SheetKind<LatestCostumeSheets> = {
   },
   hatchesBlanks: true,
   introOf: costumeSheetIntro,
+  sized: costumeSized,
 };
 
 /** "Scouts · 1st Anytown", leaving out whatever isn't set: never the screen's "Not set" on
@@ -220,7 +239,7 @@ function itemsTable<Show extends LatestShow>(
           kind.rowsFor(show, member, item.id).map(
             (cells) =>
               new TableRow({
-                height: { value: ITEM_ROW_HEIGHT, rule: HeightRule.ATLEAST },
+                height: { value: itemRowHeight(kind.sized), rule: HeightRule.ATLEAST },
                 children: [
                   item.number === null ? "" : String(item.number),
                   item.title,
@@ -269,7 +288,7 @@ function sheetsDocument<Show extends LatestShow>(kind: SheetKind<Show>, show: Sh
   const members = castBySection(show.cast).flatMap((section) => section.members);
   const halves = halvesOf(show);
   return new Document({
-    styles: wordStyles,
+    styles: wordStylesSized(kind.sized),
     title: `${show.order.title} ${kind.holds}`,
     sections: [
       {
