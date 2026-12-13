@@ -379,6 +379,10 @@ describe("the Costume Sheets document", () => {
     expect(size).toBeGreaterThan(styleOf(file, "defaults").size ?? Number.POSITIVE_INFINITY);
   });
 
+  it("sets the columns at 7%, 28%, 13%, 28% and 24% of the page, Role narrowest of the text", async () => {
+    expect(columnShares(await costumeSheetsOf([alex]))).toEqual([[7, 28, 13, 28, 24]]);
+  });
+
   it("has only PLEASE NAME EVERYTHING! before the table when nothing is saved", async () => {
     const sheets = pages(readDocx(await costumeSheetsOf([alex])));
 

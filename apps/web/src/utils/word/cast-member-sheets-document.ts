@@ -137,9 +137,10 @@ const costumeSheets: SheetKind<LatestCostumeSheets> = {
   columns: [
     NUMBER,
     itemName(28),
-    { name: "Role", share: 19, centred: true },
-    { name: "From Wardrobe", share: 25 },
-    { name: "From Cast Member", share: 21 },
+    // Role holds a tick and a short name; the costume text needs the room.
+    { name: "Role", share: 13, centred: true },
+    { name: "From Wardrobe", share: 28 },
+    { name: "From Cast Member", share: 24 },
   ],
   rowsFor: (show, member, itemId) => {
     const held = rolesHeld(show.roles, member, itemId);

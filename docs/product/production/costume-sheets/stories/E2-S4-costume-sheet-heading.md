@@ -99,6 +99,10 @@ Then their text is 10 pt, their headings 16 and 12 pt, and "PLEASE NAME EVERYTHI
 And each item row is two lines of 10 pt text tall
 And the casting sheets keep their 11 pt text
 
+### AC18: Role is narrower, the costume columns wider
+When the costume sheets are generated
+Then the table's columns are #, Item Name, Role, From Wardrobe and From Cast Member at 7%, 28%, 13%, 28% and 24% of the page
+
 ## Notes
 
 - FRs: FR17, FR18, FR19
@@ -110,5 +114,5 @@ And the casting sheets keep their 11 pt text
 - The heading is the costume sheets' kind's choice, through the shared sheet document, as the hatching is (E2.S3): not a copy of the sheet. The settings join the costume sheets' existing load.
 - Text is shown as text, never as markup, on the page and in Word.
 - Tests use made-up text and `example.org` addresses only.
-- AC17 and the red in AC12 were added 2026-12-13, at the user's request, before the PR merged.
+- AC17, AC18 and the red in AC12 were added 2026-12-13, at the user's request, before the PR merged.
 - Out of scope: a settings page of its own; other departments' settings; the heading on the casting sheets, props list or mic plot.
