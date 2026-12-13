@@ -385,6 +385,7 @@ These cover humans and agents alike, and `pnpm install` installs them.
 | [0042](docs/adr/0042-image-gallery-on-production-file-pages.md) | Images on the Production file pages show in a plain CSS thumbnail grid above Other Files, opening in PhotoSwipe 5 (v-viewer the runner-up); signed links in one request and `img-src` for the files bucket come with it |
 | [0043](docs/adr/0043-stores-images-outside-every-production.md) | The Scenery, Props and Wardrobe stores keep their images in the files bucket under `stores/<store>/`, outside every production's folder, so no production change reaches them; descriptions are table rows in a `STORE#<store>` partition |
 | [0044](docs/adr/0044-selecting-many-in-a-list.md) | Lists that select many tick their items and act on them from a selection bar through `FilterBar`: fixed to the foot of the screen on phones, on the count's row under the search on desktop, so the first tick moves nothing; counted in the list's own word, with requests sent six at a time |
+| [0045](docs/adr/0045-wardrobe-contact-email-per-production.md) | Each production keeps one Costume sheets record, Instructions and an optional Wardrobe contact email, that only Admins change and the costume sheets print: the only contact detail iCUE keeps, never in code or tests |
 
 ---
 
