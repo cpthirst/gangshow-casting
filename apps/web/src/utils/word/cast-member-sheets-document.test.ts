@@ -379,7 +379,7 @@ describe("the Costume Sheets document", () => {
     expect(size).toBeGreaterThan(styleOf(file, "defaults").size ?? Number.POSITIVE_INFINITY);
   });
 
-  it("sets the columns at 7%, 28%, 13%, 28% and 24% of the page, Role narrowest of the text", async () => {
+  it("gives Role the narrowest text column, and the costume columns the room", async () => {
     expect(columnShares(await costumeSheetsOf([alex]))).toEqual([[7, 28, 13, 28, 24]]);
   });
 
@@ -550,9 +550,8 @@ describe("what the casting and costume sheets share", () => {
     },
   );
 
-  // The costume sheets are one size smaller throughout: 10 pt text and 16 and 12 pt headings,
-  // against the casting sheets' 11, 18 and 14 pt. Item rows are two lines of that text (a line
-  // is 1.2 times the size), each item's, the unprinted one included.
+  // Item rows are two lines of the body text (a line is 1.2 times its size), the unprinted
+  // item's included.
   it.each([
     ["casting", sheets.casting, { styles: [22, 36, 28, 24], rowHeight: 528 }],
     ["costume", sheets.costume, { styles: [20, 32, 24, 22], rowHeight: 480 }],
