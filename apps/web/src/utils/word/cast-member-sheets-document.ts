@@ -102,8 +102,12 @@ const castingSheets: SheetKind<LatestShow> = {
   sized: asItIs,
 };
 
-/** Larger than the body text: 12 pt, one size smaller than 14 pt as the rest are. */
-const NAME_EVERYTHING_SIZE = oneSizeSmaller(28);
+/** The costume sheets' sizes: two sizes smaller than the other documents', so more fits on
+ *  a page. */
+const twoSizesSmaller: Sizing = (size) => oneSizeSmaller(oneSizeSmaller(size));
+
+/** Larger than the body text: 14 pt, two sizes smaller as the rest are, so 11 pt. */
+const NAME_EVERYTHING_SIZE = twoSizesSmaller(28);
 /** Word's standard Dark Red, which reads better on paper than pure red. */
 const NAME_EVERYTHING_COLOUR = "C00000";
 
@@ -111,7 +115,9 @@ const NAME_EVERYTHING_COLOUR = "C00000";
  *  then the production's instructions line by line, then who to contact, each left out when
  *  it's empty. */
 function costumeSheetIntro({ heading }: LatestCostumeSheets) {
-  const line = (text: string) => new Paragraph({ children: [new TextRun({ text })] });
+  // Wardrobe's own words, set apart from the sheet's in italics.
+  const line = (text: string) =>
+    new Paragraph({ children: [new TextRun({ text, italics: true })] });
   const instructions = heading.instructions === "" ? [] : heading.instructions.split("\n");
   const contact = heading.contactEmail === "" ? [] : [`Any problems ${heading.contactEmail}`];
   return [
@@ -153,8 +159,7 @@ const costumeSheets: SheetKind<LatestCostumeSheets> = {
   },
   hatchesBlanks: true,
   introOf: costumeSheetIntro,
-  // One size smaller than the other documents, so more fits on a page.
-  sized: oneSizeSmaller,
+  sized: twoSizesSmaller,
 };
 
 /** "Scouts · 1st Anytown", leaving out whatever isn't set: never the screen's "Not set" on

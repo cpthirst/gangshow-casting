@@ -93,15 +93,21 @@ Then no page has "PLEASE NAME EVERYTHING!", the instructions or the email
 Given I open Help for the Productions page
 Then it describes the Costume sheets form: what each field is for, that it prints at the top of every costume sheet, that a new production starts with the previous one's, and that only Admins change it
 
-### AC17: The costume sheets are one font size smaller
+### AC17: The costume sheets are two font sizes smaller
 When the costume sheets are generated
-Then their text is 10 pt, their headings 16 and 12 pt, and "PLEASE NAME EVERYTHING!" 12 pt, each one Word size down from the other documents'
-And each item row is two lines of 10 pt text tall
+Then their text is 9 pt, their headings 14 and 11 pt, and "PLEASE NAME EVERYTHING!" 11 pt, each two of Word's usual sizes down from the other documents'
+And each item row is two lines of 9 pt text tall
 And the casting sheets keep their 11 pt text
 
 ### AC18: Role is narrower, the costume columns wider
 When the costume sheets are generated
 Then the table's columns are #, Item Name, Role, From Wardrobe and From Cast Member at 7%, 28%, 13%, 28% and 24% of the page
+
+### AC19: The instructions are in italics
+Given 2027's Costume sheets has Instructions and Wardrobe contact email "wardrobe@example.org"
+When the costume sheets are generated
+Then the instructions and the "Any problems wardrobe@example.org" line are in italics
+And "PLEASE NAME EVERYTHING!" is not
 
 ## Notes
 
@@ -114,5 +120,5 @@ Then the table's columns are #, Item Name, Role, From Wardrobe and From Cast Mem
 - The heading is the costume sheets' kind's choice, through the shared sheet document, as the hatching is (E2.S3): not a copy of the sheet. The settings join the costume sheets' existing load.
 - Text is shown as text, never as markup, on the page and in Word.
 - Tests use made-up text and `example.org` addresses only.
-- AC17, AC18 and the red in AC12 were added 2026-12-13, at the user's request, before the PR merged.
+- AC17, AC18, AC19 and the red in AC12 were added 2026-12-13, at the user's request, before the PR merged.
 - Out of scope: a settings page of its own; other departments' settings; the heading on the casting sheets, props list or mic plot.

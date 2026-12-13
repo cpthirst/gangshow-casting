@@ -367,7 +367,7 @@ describe("the Costume Sheets document", () => {
     expect(beforeEachTable).toEqual([heading, heading]);
   });
 
-  it("sets PLEASE NAME EVERYTHING! in bold red, 12 pt, larger than the body text", async () => {
+  it("sets PLEASE NAME EVERYTHING! in bold red, 11 pt, larger than the body text", async () => {
     const file = await costumeSheetsOf([alex], [], { instructions });
 
     const xml = documentXml(file);
@@ -375,12 +375,33 @@ describe("the Costume Sheets document", () => {
     expect(run).toMatch(/<w:b\/>/);
     expect(run).toContain('<w:color w:val="C00000"/>');
     const size = Number(/<w:sz w:val="(\d+)"\/>/.exec(run)?.[1]);
-    expect(size).toBe(24);
+    expect(size).toBe(22);
     expect(size).toBeGreaterThan(styleOf(file, "defaults").size ?? Number.POSITIVE_INFINITY);
   });
 
   it("gives Role the narrowest text column, and the costume columns the room", async () => {
     expect(columnShares(await costumeSheetsOf([alex]))).toEqual([[7, 28, 13, 28, 24]]);
+  });
+
+  it("sets the instructions and contact line in italics, and PLEASE NAME EVERYTHING! not", async () => {
+    const blocks = readDocx(
+      await costumeSheetsOf([alex], [], { instructions, contactEmail: "wardrobe@example.org" }),
+    );
+
+    const italic = (text: string) =>
+      blocks.find((block) => block.kind === "paragraph" && block.text === text);
+    for (const line of [
+      "All Gang to have:-",
+      "Black pumps and black ankle socks",
+      "Any problems wardrobe@example.org",
+    ]) {
+      const found = italic(line);
+      expect(found?.kind === "paragraph" && found.runs.every((run) => run.italic), line).toBe(true);
+    }
+    const nameEverything = italic("PLEASE NAME EVERYTHING!");
+    expect(
+      nameEverything?.kind === "paragraph" && nameEverything.runs.some((run) => run.italic),
+    ).toBe(false);
   });
 
   it("has only PLEASE NAME EVERYTHING! before the table when nothing is saved", async () => {
@@ -554,7 +575,7 @@ describe("what the casting and costume sheets share", () => {
   // item's included.
   it.each([
     ["casting", sheets.casting, { styles: [22, 36, 28, 24], rowHeight: 528 }],
-    ["costume", sheets.costume, { styles: [20, 32, 24, 22], rowHeight: 480 }],
+    ["costume", sheets.costume, { styles: [18, 28, 22, 20], rowHeight: 432 }],
   ] as const)(
     "the %s sheets size their text, and make every item row two lines of it",
     async (_kind, doc, { styles, rowHeight }) => {
