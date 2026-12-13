@@ -10,6 +10,7 @@ import { createAppRouter } from "@/router/index.ts";
 import { catchDownloads, type SavedFile } from "@/services/export-file.fixture.ts";
 import { openProduction } from "@/services/production.ts";
 import { chooseLocalAccess, useLocalSignIn } from "@/services/sign-in.ts";
+import { noCostumeSheetHeading } from "@/utils/costumes.fixture.ts";
 import { anItem, aRunningOrder } from "@/utils/running-order.fixture.ts";
 
 // Made-up names only: tests never use the real cast (CLAUDE.md safeguarding).
@@ -70,6 +71,7 @@ const answer = (productionId: string, last: string): unknown => {
     props: { productionId, props: [prop] },
     "mic-plot": { productionId, items: [] },
     costumes: { productionId, costumes: [] },
+    "costume-sheet-heading": noCostumeSheetHeading(productionId),
   };
   return answers[last] ?? { status: "ok", version: "1.2.3" };
 };
@@ -306,7 +308,7 @@ describe("a past production, as an admin", () => {
   });
 
   it("offers nothing on the Productions page that could reopen it, and can still start one", async () => {
-    serveProductions();
+    const { requests } = serveProductions();
     const { wrapper, router } = await open("/");
     await switchTo(wrapper, "2027");
 
@@ -315,8 +317,12 @@ describe("a past production, as an admin", () => {
     expect(wrapper.find("[data-test=view-only]").exists()).toBe(false);
     const buttons = wrapper
       .findAll("main button:not([data-test=delete-production])")
+      .filter((button) => !button.element.closest("[aria-labelledby=costume-sheets-heading]"))
       .map((button) => button.text());
     expect(buttons.filter((name) => !["Help", "Close"].includes(name))).toEqual(["Add production"]);
+    // The costume sheets form there is always the newest production's, whichever is open.
+    const headings = requests.filter(({ url }) => url.endsWith("/costume-sheet-heading"));
+    expect(headings.map(({ url }) => url)).toEqual(["/api/productions/2028/costume-sheet-heading"]);
   });
 
   it("goes view only when the API says a newer one started while it was open", async () => {

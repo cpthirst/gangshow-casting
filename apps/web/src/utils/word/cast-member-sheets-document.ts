@@ -22,12 +22,16 @@ import { sortRoles } from "@/utils/roles.ts";
 import { runningClock } from "@/utils/running-order.ts";
 import {
   A4,
+  asItIs,
+  BODY_SIZE,
   CELL_SPACING,
-  LINE_HEIGHT,
+  lineHeightOf,
   logoHeader,
+  oneSizeSmaller,
+  type Sizing,
   SMALL_LOGO,
   widthsOf,
-  wordStyles,
+  wordStylesSized,
 } from "./word-styles.ts";
 
 // A sheet for every cast member, to print and hand out, in two kinds that share one layout:
@@ -38,11 +42,11 @@ import {
 // name, section and group: a sheet handed to a young person shows nobody else's details
 // (ADR 0022).
 
-// In twentieths of a point. A4 with narrow margins, and item rows two lines of text tall.
-// A long show carries on over the page, header row repeated. The logo is small and a
+// In twentieths of a point. A4 with narrow margins, and item rows two lines of their text
+// tall. A long show carries on over the page, header row repeated. The logo is small and a
 // quarter inch from the top, so it takes little room from the items.
 const MARGIN = { top: 720, bottom: 720, left: 1080, right: 1080, header: 360 };
-const ITEM_ROW_HEIGHT = 2 * LINE_HEIGHT;
+const itemRowHeight = (sized: Sizing) => 2 * lineHeightOf(sized(BODY_SIZE));
 
 interface Column {
   name: string;
@@ -62,6 +66,10 @@ interface SheetKind<Show extends LatestShow> {
   /** Whether those cells are cross-hatched where they're blank, so the cast see they were
    *  left blank on purpose rather than missed. */
   hatchesBlanks: boolean;
+  /** What every page says between the person's details and their table. */
+  introOf: (show: Show) => Paragraph[];
+  /** Every text size, as the kind sets it. */
+  sized: Sizing;
 }
 
 /** A line of a cell's text. */
@@ -90,7 +98,42 @@ const castingSheets: SheetKind<LatestShow> = {
     [rolesHeld(show.roles, member, itemId).length > 0 ? TICK : ""],
   ],
   hatchesBlanks: false,
+  introOf: () => [],
+  sized: asItIs,
 };
+
+/** The costume sheets' sizes: two sizes smaller than the other documents', so more fits on
+ *  a page. */
+const twoSizesSmaller: Sizing = (size) => oneSizeSmaller(oneSizeSmaller(size));
+
+/** Larger than the body text: 14 pt, two sizes smaller as the rest are, so 11 pt. */
+const NAME_EVERYTHING_SIZE = twoSizesSmaller(28);
+/** Word's standard Dark Red, which reads better on paper than pure red. */
+const NAME_EVERYTHING_COLOUR = "C00000";
+
+/** The same on every costume sheet (production-costume-sheets FR18): PLEASE NAME EVERYTHING!,
+ *  then the production's instructions line by line, then who to contact, each left out when
+ *  it's empty. */
+function costumeSheetIntro({ heading }: LatestCostumeSheets) {
+  // Wardrobe's own words, set apart from the sheet's in italics.
+  const line = (text: string) =>
+    new Paragraph({ children: [new TextRun({ text, italics: true })] });
+  const instructions = heading.instructions === "" ? [] : heading.instructions.split("\n");
+  const contact = heading.contactEmail === "" ? [] : [`Any problems ${heading.contactEmail}`];
+  return [
+    new Paragraph({
+      children: [
+        new TextRun({
+          text: "PLEASE NAME EVERYTHING!",
+          bold: true,
+          size: NAME_EVERYTHING_SIZE,
+          color: NAME_EVERYTHING_COLOUR,
+        }),
+      ],
+    }),
+    ...[...instructions, ...contact].map(line),
+  ];
+}
 
 /** A row for each role the person holds in the item, in its role order: a tick over the
  *  role's name, as "(Narrator)" in italics, then what they wear in it; never the costume's
@@ -100,9 +143,10 @@ const costumeSheets: SheetKind<LatestCostumeSheets> = {
   columns: [
     NUMBER,
     itemName(28),
-    { name: "Role", share: 19, centred: true },
-    { name: "From Wardrobe", share: 25 },
-    { name: "From Cast Member", share: 21 },
+    // Role holds a tick and a short name; the costume text needs the room.
+    { name: "Role", share: 13, centred: true },
+    { name: "From Wardrobe", share: 28 },
+    { name: "From Cast Member", share: 24 },
   ],
   rowsFor: (show, member, itemId) => {
     const held = rolesHeld(show.roles, member, itemId);
@@ -114,6 +158,8 @@ const costumeSheets: SheetKind<LatestCostumeSheets> = {
     });
   },
   hatchesBlanks: true,
+  introOf: costumeSheetIntro,
+  sized: twoSizesSmaller,
 };
 
 /** "Scouts · 1st Anytown", leaving out whatever isn't set: never the screen's "Not set" on
@@ -196,7 +242,7 @@ function itemsTable<Show extends LatestShow>(
           kind.rowsFor(show, member, item.id).map(
             (cells) =>
               new TableRow({
-                height: { value: ITEM_ROW_HEIGHT, rule: HeightRule.ATLEAST },
+                height: { value: itemRowHeight(kind.sized), rule: HeightRule.ATLEAST },
                 children: [
                   item.number === null ? "" : String(item.number),
                   item.title,
@@ -235,6 +281,7 @@ function sheetOf<Show extends LatestShow>(
       children: [new TextRun({ text: `${member.firstName} ${member.lastName}` })],
     }),
     ...(details === "" ? [] : [new Paragraph({ children: [new TextRun({ text: details })] })]),
+    ...kind.introOf(show),
     itemsTable(kind, show, halves, member),
   ];
 }
@@ -244,7 +291,7 @@ function sheetsDocument<Show extends LatestShow>(kind: SheetKind<Show>, show: Sh
   const members = castBySection(show.cast).flatMap((section) => section.members);
   const halves = halvesOf(show);
   return new Document({
-    styles: wordStyles,
+    styles: wordStylesSized(kind.sized),
     title: `${show.order.title} ${kind.holds}`,
     sections: [
       {

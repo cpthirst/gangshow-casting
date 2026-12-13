@@ -22,7 +22,7 @@ import {
 } from "./api-routes.ts";
 
 describe("adminOnlyRouteKeys", () => {
-  it("keeps managing accounts, starting or deleting a production, deleting a cast member, saving a running-order version and reading usage for admins", () => {
+  it("keeps managing accounts, starting or deleting a production, deleting a cast member, saving a running-order version, saving the costume sheets' heading and reading usage for admins", () => {
     expect([...adminOnlyRouteKeys].sort()).toEqual([
       "DELETE /api/productions/{productionId}",
       "DELETE /api/productions/{productionId}/cast/{castId}",
@@ -34,6 +34,7 @@ describe("adminOnlyRouteKeys", () => {
       "POST /api/productions/{productionId}/running-order/versions",
       "PUT /api/accounts/{username}/access",
       "PUT /api/accounts/{username}/enabled",
+      "PUT /api/productions/{productionId}/costume-sheet-heading",
     ]);
   });
 });

@@ -51,6 +51,10 @@ describe("DELETE /api/productions/{productionId}, on the local stores", () => {
       productionId: year,
     });
     await seedEveryKind(stores, folder, year, pirate);
+    await stores.costumeSheetHeadings.save(year, 0, {
+      instructions: "Black pumps",
+      contactEmail: "wardrobe@example.org",
+    });
   };
   const stuck = (held: ItemFileStores): ItemFileStores => ({
     ...held,
@@ -83,6 +87,7 @@ describe("DELETE /api/productions/{productionId}, on the local stores", () => {
     });
     expect(await stores.cast.list("2027")).toBeUndefined();
     expect(await stores.runningOrders.latest("2027")).toBeUndefined();
+    expect((await stores.costumeSheetHeadings.get("2027")).revision).toBe(0);
     // A kind of per-item data the cut's clean-up covers, but the delete doesn't, shows by name.
     expect(await keptFor(stores, files.stores, "2027", pirate)).toEqual(
       eachKindOf(itemCleanupOf(stores, files.stores), 0),

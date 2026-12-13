@@ -86,16 +86,18 @@ test("the productions list, its start form and its confirmation fit the screen",
 
   await page.getByRole("button", { name: "Add production" }).click();
   await expect(page.getByLabel("Year")).toBeFocused();
+  // The page has the Costume sheets form's Save too.
+  const startForm = page.getByRole("form", { name: "Add a production" });
   await expectNoSidewaysScroll(page);
 
   await page.getByLabel("Year").fill("next year");
-  await page.getByRole("button", { name: "Save" }).click();
+  await startForm.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("The year must be a four-digit year later than 2027.")).toBeVisible();
   await expectNoSidewaysScroll(page);
 
   // Cancelled, as every walk shares one API and the others need 2027 to stay the newest.
   await page.getByLabel("Year").fill("2028");
-  await page.getByRole("button", { name: "Save" }).click();
+  await startForm.getByRole("button", { name: "Save" }).click();
   const confirmation = page.getByRole("dialog", { name: /Start production 2028\?/ });
   await expect(confirmation).toBeVisible();
   await expectNoSidewaysScroll(page);

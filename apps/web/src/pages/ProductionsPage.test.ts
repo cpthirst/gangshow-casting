@@ -5,15 +5,20 @@ import * as confirmDialog from "@/components/common/ConfirmDialog.fixture.ts";
 import { openProduction, openProductionYear, PRODUCTIONS_PATH } from "@/services/production.ts";
 import { signInAs } from "@/services/sign-in.fixture.ts";
 import { useLocalSignIn } from "@/services/sign-in.ts";
+import { noCostumeSheetHeading } from "@/utils/costumes.fixture.ts";
 import ProductionsPage from "./ProductionsPage.vue";
 
 enableAutoUnmount(afterEach);
 
-/** The API: GET lists the productions; POST answers with `started`. */
+/** The API: GET lists the productions, and gives each an empty costume sheet heading; POST
+ *  answers with `started`. */
 function serve(productions: string[], started: () => Response = () => json({}, 500)) {
-  const fetchMock = vi.fn(async (_url: string, init?: RequestInit) =>
-    init?.method === "POST" ? started() : json({ productions }),
-  );
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (init?.method === "POST") return started();
+    const heading = /\/(\d{4})\/costume-sheet-heading$/.exec(url);
+    if (heading) return json(noCostumeSheetHeading(heading[1]));
+    return json({ productions });
+  });
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }
@@ -166,6 +171,18 @@ describe("Productions page", () => {
     expect(years(wrapper)).toEqual(["2028", "2027"]);
     expect(wrapper.find("[data-test=add-production]").exists()).toBe(false);
     expect(wrapper.find("[data-test=start-production]").exists()).toBe(false);
+    expect(wrapper.find("#costume-sheets-heading").exists()).toBe(false);
+  });
+
+  it("gives an admin the newest production's costume sheets form", async () => {
+    const fetchMock = serve(["2027", "2029", "2028"]);
+
+    const wrapper = await openPage();
+
+    expect(wrapper.get("#costume-sheets-heading").text()).toBe("Costume sheets");
+    expect(fetchMock.mock.calls.map(([url]) => url)).toContain(
+      `${PRODUCTIONS_PATH}/2029/costume-sheet-heading`,
+    );
   });
 
   it("keeps the form closed until Add production opens it, on the Year field", async () => {

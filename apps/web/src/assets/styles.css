@@ -797,7 +797,9 @@ main a {
   max-width: 56rem;
 }
 
-.item-editor .wide {
+/* A field that takes the form's whole row, such as a long text box. */
+.item-editor .wide,
+.form .wide {
   grid-column: 1 / -1;
 }
 
@@ -1588,22 +1590,26 @@ main a {
 }
 
 .item-notes .editor-actions {
-  align-items: center;
   margin-top: 0.75rem;
 }
 
-/* Beside Save once the notes are saved; gone when they're changed again. */
-.notes-saved {
+/* Save and the line saying it's saved, centred on one line. */
+.editor-actions:has(> .saved-status) {
+  align-items: center;
+}
+
+/* Beside Save once something is saved; gone when it's changed again. */
+.saved-status {
   margin: 0;
   color: var(--in-item);
   font-weight: 700;
 }
 
-.notes-saved::before {
+.saved-status::before {
   content: "✓ " / "";
 }
 
-.notes-saved:empty {
+.saved-status:empty {
   display: none;
 }
 

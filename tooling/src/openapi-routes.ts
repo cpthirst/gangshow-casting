@@ -14,6 +14,7 @@ import {
   CastMemberDetails,
   Costume,
   CostumeList,
+  CostumeSheetHeading,
   CreatedAccount,
   type DepartmentId,
   departmentIds,
@@ -45,6 +46,7 @@ import {
   type RouteKey,
   RunningOrder,
   SaveCostumeRequest,
+  SaveCostumeSheetHeadingRequest,
   SaveItemNoteRequest,
   SaveRunningOrderRequest,
   SetAccess,
@@ -500,6 +502,22 @@ export const routeDocs: Record<RouteKey, RouteDoc> = {
       ),
       "404": NOT_IN_ORDER,
     },
+  },
+  [`GET ${PRODUCTION}/costume-sheet-heading`]: {
+    tag: "Costumes",
+    summary: "What heads every costume sheet",
+    success: ok(
+      'The instructions and Wardrobe contact email, each "" when unset; revision 0 if none is saved.',
+      CostumeSheetHeading,
+    ),
+  },
+  [`PUT ${PRODUCTION}/costume-sheet-heading`]: {
+    tag: "Costumes",
+    summary: "Save what heads every costume sheet",
+    description: 'Both fields are trimmed, and "" empties one. Send revision 0 for a first save.',
+    request: SaveCostumeSheetHeadingRequest,
+    success: ok("The saved heading.", CostumeSheetHeading),
+    refusals: { "400": NOT_VALID, "409": STALE },
   },
   [`GET ${PRODUCTION}/mic-plot`]: {
     tag: "Mic plot",

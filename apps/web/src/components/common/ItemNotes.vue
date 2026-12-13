@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { ItemNote, ItemNoteList, MAX_NOTE_LENGTH } from "@app/shared";
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
-import { onBeforeRouteLeave, onBeforeRouteUpdate } from "vue-router";
-import { useConfirm } from "@/composables/useConfirm.ts";
+import { computed, onMounted, ref, watch } from "vue";
+import { useUnsavedGuard } from "@/composables/useUnsavedGuard.ts";
 import { loadData } from "@/services/load-data.ts";
 import { sendJson } from "@/services/sign-in.ts";
 import CountedTextarea from "./CountedTextarea.vue";
@@ -83,19 +82,9 @@ async function save() {
   }
 }
 
-// Unsaved notes aren't lost without asking: stepping to another item, leaving the page or
-// closing the tab.
-const askToConfirm = useConfirm();
-const discardUnsaved = () =>
-  !unsaved.value || askToConfirm("Discard your unsaved notes?", "Discard changes");
-onBeforeRouteUpdate(discardUnsaved);
-onBeforeRouteLeave(discardUnsaved);
-function warnBeforeUnload(event: BeforeUnloadEvent) {
-  if (unsaved.value) event.preventDefault();
-}
+useUnsavedGuard(() => unsaved.value, "Discard your unsaved notes?");
 
 onMounted(async () => {
-  window.addEventListener("beforeunload", warnBeforeUnload);
   try {
     show(await currentNote());
     status.value = "ready";
@@ -103,7 +92,6 @@ onMounted(async () => {
     status.value = "error";
   }
 });
-onUnmounted(() => window.removeEventListener("beforeunload", warnBeforeUnload));
 </script>
 
 <template>
@@ -138,7 +126,7 @@ onUnmounted(() => window.removeEventListener("beforeunload", warnBeforeUnload));
         <button type="submit" class="primary" :disabled="saving || status === 'loading'">
           Save notes
         </button>
-        <p class="notes-saved" role="status" data-test="notes-status">{{ announcement }}</p>
+        <p class="saved-status" role="status" data-test="notes-status">{{ announcement }}</p>
       </div>
     </form>
   </section>

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { ProductionList } from "@app/shared";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Handler } from "#/http/handler.ts";
+import { inMemoryCostumeSheetHeadingStore } from "#/production/costumes/costume-sheet-heading-store.ts";
 import { createRoutes } from "#/routes.ts";
 import { jo } from "#/show/cast/cast.fixture.ts";
 import { inMemoryCastStore } from "#/show/cast/cast-store.ts";
@@ -23,6 +24,7 @@ const starting = (productions: ProductionListStore, others: Partial<Stores> = {}
     productions,
     cast: inMemoryCastStore(),
     runningOrders: inMemoryRunningOrderStore(),
+    costumeSheetHeadings: inMemoryCostumeSheetHeadingStore(),
     ...others,
   });
 const down = async () => {
@@ -48,6 +50,40 @@ describe("POST /api/productions", () => {
     await starting(inMemoryProductionListStore(["2027"]), { cast })(asking("2028"));
 
     expect(await cast.list("2028")).toEqual({ productionId: "2028", members: [] });
+  });
+
+  it("starts with a copy of the newest production's costume sheet heading", async () => {
+    const costumeSheetHeadings = inMemoryCostumeSheetHeadingStore();
+    const fields = { instructions: "All Gang to have:-", contactEmail: "wardrobe@example.org" };
+    await costumeSheetHeadings.save("2027", 0, fields);
+
+    await starting(inMemoryProductionListStore(["2026", "2027"]), { costumeSheetHeadings })(
+      asking("2028"),
+    );
+
+    expect(await costumeSheetHeadings.get("2028")).toEqual({
+      productionId: "2028",
+      ...fields,
+      revision: 1,
+    });
+  });
+
+  it("keeps the copy apart from the newest production's, so changing one leaves the other", async () => {
+    const costumeSheetHeadings = inMemoryCostumeSheetHeadingStore();
+    await costumeSheetHeadings.save("2027", 0, { instructions: "Black pumps", contactEmail: "" });
+    await starting(inMemoryProductionListStore(["2027"]), { costumeSheetHeadings })(asking("2028"));
+
+    await costumeSheetHeadings.save("2028", 1, { instructions: "White pumps", contactEmail: "" });
+
+    expect((await costumeSheetHeadings.get("2027")).instructions).toBe("Black pumps");
+  });
+
+  it("starts with an empty costume sheet heading when the newest has none saved", async () => {
+    const costumeSheetHeadings = inMemoryCostumeSheetHeadingStore();
+
+    await starting(inMemoryProductionListStore(["2027"]), { costumeSheetHeadings })(asking("2028"));
+
+    expect((await costumeSheetHeadings.get("2028")).revision).toBe(0);
   });
 
   it.each(["2028", "2026", "next year"])(
@@ -90,7 +126,9 @@ describe("POST /api/productions", () => {
     const held = inMemoryProductionListStore(["2027"]);
     const cast = inMemoryCastStore();
     const runningOrders = inMemoryRunningOrderStore();
-    const stores = { cast, runningOrders };
+    const costumeSheetHeadings = inMemoryCostumeSheetHeadingStore();
+    await costumeSheetHeadings.save("2027", 0, { instructions: "Black pumps", contactEmail: "" });
+    const stores = { cast, runningOrders, costumeSheetHeadings };
     const failing: ProductionListStore = { ...held, start: down };
     await expect(starting(failing, stores)(asking("2028"))).rejects.toThrow();
 
@@ -100,6 +138,7 @@ describe("POST /api/productions", () => {
     expect((await held.list()).productions.toSorted()).toEqual(["2027", "2028"]);
     expect((await cast.list("2028"))?.members).toEqual([]);
     expect((await runningOrders.latest("2028"))?.version).toBe(1);
+    expect((await costumeSheetHeadings.get("2028")).instructions).toBe("Black pumps");
   });
 
   it("refuses in the same words an admin who loses a race to start the same year", async () => {

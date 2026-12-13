@@ -241,3 +241,21 @@ describe("The Stores overview's Help", () => {
     expect(help.summary).toMatch(/year/);
   });
 });
+
+describe("The Productions page's Help", () => {
+  const line = (name: string) => helpFor("productions").lines.find((l) => l.name === name);
+
+  it("describes the costume sheets form, for admins: its fields, where it prints and that it carries over", () => {
+    const costumeSheets = line("Costume sheets");
+
+    expect(costumeSheets?.access).toBe("admins");
+    expect(costumeSheets?.does).toMatch(/Instructions/);
+    expect(costumeSheets?.does).toMatch(/Wardrobe contact email/);
+    expect(costumeSheets?.does).toMatch(/every costume sheet/);
+    expect(costumeSheets?.does).toMatch(/new production/);
+  });
+
+  it("says a new production starts with the newest one's costume sheets", () => {
+    expect(line("Add production")?.does).toMatch(/costume sheets/i);
+  });
+});

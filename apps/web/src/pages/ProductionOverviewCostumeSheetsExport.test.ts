@@ -9,11 +9,17 @@ import {
   generateFrom,
   type SavedFile,
 } from "@/services/export-file.fixture.ts";
-import { castPath, costumesPath, rolesPath, runningOrderPath } from "@/services/production.ts";
+import {
+  castPath,
+  costumeSheetHeadingPath,
+  costumesPath,
+  rolesPath,
+  runningOrderPath,
+} from "@/services/production.ts";
 import { signInAs } from "@/services/sign-in.fixture.ts";
 import { useLocalSignIn } from "@/services/sign-in.ts";
 import { alexMorgan, captainHook, joBrown, samPatel } from "@/utils/casting.fixture.ts";
-import { alexAsHook } from "@/utils/costumes.fixture.ts";
+import { alexAsHook, noCostumeSheetHeading } from "@/utils/costumes.fixture.ts";
 import { anItem, aRunningOrder } from "@/utils/running-order.fixture.ts";
 import { outline, readDocx } from "@/utils/word/docx.fixture.ts";
 
@@ -43,6 +49,7 @@ beforeEach(() => {
           ? json({ productionId: "2027", costumes: api.costumes })
           : new Response(null, { status: api.costumesStatus });
       }
+      if (url === costumeSheetHeadingPath()) return json(noCostumeSheetHeading());
       if (url === rolesPath()) return json({ productionId: "2027", roles: [captainHook(alex)] });
       if (url === castPath()) return json({ productionId: "2027", members: [alex, jo, samPatel] });
       if (url === runningOrderPath()) return json(show);

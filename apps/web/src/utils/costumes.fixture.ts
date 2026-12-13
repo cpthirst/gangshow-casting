@@ -1,8 +1,16 @@
-import { type Costume, SaveCostumeRequest } from "@app/shared";
+import { type Costume, type CostumeSheetHeading, SaveCostumeRequest } from "@app/shared";
 import type { DOMWrapper } from "@vue/test-utils";
 import { alexMorgan, captainHook } from "./casting.fixture.ts";
 
 // Made-up data only: tests never use the real cast (CLAUDE.md safeguarding).
+
+/** A production's costume sheet heading with nothing saved. */
+export const noCostumeSheetHeading = (productionId = "2027"): CostumeSheetHeading => ({
+  productionId,
+  instructions: "",
+  contactEmail: "",
+  revision: 0,
+});
 
 /** What Alex Morgan wears as Captain Hook in Opening Number. */
 export const alexAsHook: Costume = {

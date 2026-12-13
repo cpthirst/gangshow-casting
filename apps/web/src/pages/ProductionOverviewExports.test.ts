@@ -9,6 +9,7 @@ import {
 } from "@/services/export-file.fixture.ts";
 import {
   castPath,
+  costumeSheetHeadingPath,
   costumesPath,
   micPlotPath,
   propsPath,
@@ -16,6 +17,7 @@ import {
   runningOrderPath,
 } from "@/services/production.ts";
 import { useLocalSignIn } from "@/services/sign-in.ts";
+import { noCostumeSheetHeading } from "@/utils/costumes.fixture.ts";
 import { icons } from "@/utils/icons.ts";
 import { anItem, aRunningOrder } from "@/utils/running-order.fixture.ts";
 
@@ -61,6 +63,7 @@ beforeEach(() => {
       if (url === api.failing) return new Response(null, { status: 500 });
       const own = exports.find(({ path }) => path() === url);
       if (own) return json({ productionId: "2027", ...own.data });
+      if (url === costumeSheetHeadingPath()) return json(noCostumeSheetHeading());
       if (url === rolesPath()) return json({ productionId: "2027", roles: [] });
       if (url === castPath()) return json({ productionId: "2027", members: [] });
       if (url === runningOrderPath()) return json(aRunningOrder([anItem("Opening")]));

@@ -1,10 +1,12 @@
 import type { CastMember } from "@app/shared";
 import { type Document, Packer } from "docx";
 import { describe, expect, it } from "vitest";
+import { noCostumeSheetHeading } from "@/utils/costumes.fixture.ts";
 import { anItem, aRunningOrder } from "@/utils/running-order.fixture.ts";
-import { castingSheetsDocument } from "./cast-member-sheets-document.ts";
+import { castingSheetsDocument, costumeSheetsDocument } from "./cast-member-sheets-document.ts";
 import { styleOf } from "./docx.fixture.ts";
 import { itemOverviewDocument } from "./item-overview-document.ts";
+import { oneSizeSmaller } from "./word-styles.ts";
 
 // Both Word exports look like a Word document made today: Word's default font, Aptos, and
 // headings spaced more the higher they are.
@@ -35,6 +37,17 @@ const documents: [string, () => Document][] = [
       ]),
   ],
   ["the Casting Sheets", () => castingSheetsDocument({ order, roles: [], cast: [ava] })],
+  [
+    "the Costume Sheets",
+    () =>
+      costumeSheetsDocument({
+        order,
+        roles: [],
+        cast: [ava],
+        costumes: [],
+        heading: noCostumeSheetHeading(),
+      }),
+  ],
 ];
 
 const fileOf = async (make: () => Document) => new Uint8Array(await Packer.toBuffer(make()));
@@ -71,5 +84,17 @@ describe.each(documents)("%s", (_name, make) => {
     );
     expect(sizes).toEqual([...sizes].sort((a, b) => b - a));
     expect(new Set(sizes).size).toBe(4);
+  });
+});
+
+describe("oneSizeSmaller", () => {
+  it.each([
+    [22, 20],
+    [24, 22],
+    [28, 24],
+    [36, 32],
+    [16, 16],
+  ])("takes %i half-points to the next of Word's usual sizes down, %i", (size, smaller) => {
+    expect(oneSizeSmaller(size)).toBe(smaller);
   });
 });

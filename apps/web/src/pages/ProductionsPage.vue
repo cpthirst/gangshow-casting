@@ -3,6 +3,7 @@ import {
   mayDeleteProduction,
   mayStartProduction,
   newestFirst,
+  newestProduction,
   ProductionList,
   startRefusal,
 } from "@app/shared";
@@ -10,6 +11,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { computed, nextTick, onMounted, ref } from "vue";
 import FormActions from "@/components/common/FormActions.vue";
 import PageTitle from "@/components/common/PageTitle.vue";
+import CostumeSheetHeadingForm from "@/components/production/CostumeSheetHeadingForm.vue";
 import { useAddForm } from "@/composables/useAddForm.ts";
 import { controlOf, useConfirm } from "@/composables/useConfirm.ts";
 import { useFieldIds } from "@/composables/useFieldIds.ts";
@@ -34,6 +36,10 @@ const years = computed(() =>
     : [],
 );
 const hasActions = computed(() => isAdmin.value && years.value.length > 1);
+/** The one production that can change, whose costume sheets an admin sets here. */
+const newest = computed(() =>
+  state.value.status === "loaded" ? newestProduction(state.value.list.productions) : undefined,
+);
 const isUnfinished = (production: string) => unfinished.value.includes(production);
 const mayDelete = (production: string) =>
   state.value.status === "loaded" && mayDeleteProduction(production, state.value.list.productions);
@@ -248,5 +254,7 @@ onMounted(load);
         </tbody>
       </table>
     </div>
+    <!-- Keyed by year, so starting a production shows the new one's. -->
+    <CostumeSheetHeadingForm v-if="isAdmin && newest" :key="newest" :production="newest" />
   </template>
 </template>

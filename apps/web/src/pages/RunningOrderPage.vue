@@ -9,13 +9,13 @@ import {
   type RunningOrderItem,
 } from "@app/shared";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
-import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
-import { onBeforeRouteLeave } from "vue-router";
+import { computed, nextTick, onMounted, ref } from "vue";
 import DraftNumber from "@/components/common/DraftNumber.vue";
 import PageTitle from "@/components/common/PageTitle.vue";
 import RefusalNotice from "@/components/common/RefusalNotice.vue";
 import ItemEditor from "@/components/show/ItemEditor.vue";
 import { controlOf, useConfirm } from "@/composables/useConfirm.ts";
+import { useUnsavedGuard } from "@/composables/useUnsavedGuard.ts";
 import { type RowDrop, vSortableRows } from "@/directives/sortable-rows.ts";
 import { loadData } from "@/services/load-data.ts";
 import {
@@ -316,19 +316,9 @@ async function saveDraft(baseVersion: number, working: RunningOrder): Promise<Sa
 }
 
 // Unsaved changes live only in this page, so ask before they're thrown away.
-onBeforeRouteLeave(
-  () => !loaded.value?.unsaved || askToConfirm("Discard unsaved changes?", "Discard changes"),
-);
+useUnsavedGuard(() => loaded.value?.unsaved ?? false, "Discard unsaved changes?");
 
-function warnBeforeUnload(event: BeforeUnloadEvent) {
-  if (loaded.value?.unsaved) event.preventDefault();
-}
-
-onMounted(() => {
-  window.addEventListener("beforeunload", warnBeforeUnload);
-  load();
-});
-onUnmounted(() => window.removeEventListener("beforeunload", warnBeforeUnload));
+onMounted(load);
 
 function describeMove(before: RunningOrder, after: RunningOrder, itemId: string) {
   const from = locate(before, itemId);

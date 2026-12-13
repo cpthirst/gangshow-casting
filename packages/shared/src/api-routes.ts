@@ -53,6 +53,8 @@ export const routeKeys = [
   "PUT /api/productions/{productionId}/items/{itemId}/wardrobe-notes",
   "GET /api/productions/{productionId}/costumes",
   "PUT /api/productions/{productionId}/items/{itemId}/costumes",
+  "GET /api/productions/{productionId}/costume-sheet-heading",
+  "PUT /api/productions/{productionId}/costume-sheet-heading",
   "GET /api/productions/{productionId}/mic-plot",
   "PUT /api/productions/{productionId}/items/{itemId}/mic-plot",
   "GET /api/productions/{productionId}/mic-plot-notes",
@@ -299,6 +301,8 @@ export const routeNeeds: RouteNeeds = {
   "POST /api/productions": "admin",
   "DELETE /api/productions/{productionId}": "admin",
   "POST /api/productions/{productionId}/running-order/versions": "admin",
+  // What heads every costume sheet, the Wardrobe contact's email among it (ADR 0045).
+  "PUT /api/productions/{productionId}/costume-sheet-heading": "admin",
   "POST /api/productions/{productionId}/cast": "casting",
   "PUT /api/productions/{productionId}/cast/{castId}": "casting",
   "DELETE /api/productions/{productionId}/cast/{castId}": "admin",
