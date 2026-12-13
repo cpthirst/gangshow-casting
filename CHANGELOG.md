@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.70.0](https://github.com/cpthirst/gangshow-casting/compare/v1.69.0...v1.70.0) (2026-12-13)
+
+
+### Features
+
+* **web,api,shared:** costume sheet heading and Wardrobe contact (production-costume-sheets.E2.S4) ([#262](https://github.com/cpthirst/gangshow-casting/issues/262)) ([1f8ee35](https://github.com/cpthirst/gangshow-casting/commit/1f8ee354d4d78c72c71aee7faa3c08b6894f5dbc))
+
 ## [1.69.0](https://github.com/cpthirst/gangshow-casting/compare/v1.68.0...v1.69.0) (2026-11-29)
 
 
