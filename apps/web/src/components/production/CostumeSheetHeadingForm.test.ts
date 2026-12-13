@@ -2,6 +2,7 @@ import { type CostumeSheetHeading, SaveCostumeSheetHeadingRequest } from "@app/s
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { json } from "@/app.fixture.ts";
+import { noCostumeSheetHeading } from "@/utils/costumes.fixture.ts";
 import CostumeSheetHeadingForm from "./CostumeSheetHeadingForm.vue";
 
 enableAutoUnmount(afterEach);
@@ -10,10 +11,7 @@ afterEach(() => vi.unstubAllGlobals());
 const PATH = "/api/productions/2027/costume-sheet-heading";
 
 const aHeading = (fields: Partial<CostumeSheetHeading> = {}): CostumeSheetHeading => ({
-  productionId: "2027",
-  instructions: "",
-  contactEmail: "",
-  revision: 0,
+  ...noCostumeSheetHeading(),
   ...fields,
 });
 
@@ -103,6 +101,16 @@ describe("the costume sheets' heading form", () => {
     expect(email(wrapper).element.value).toBe("");
   });
 
+  it("clears an error once the text is changed", async () => {
+    apiHolds();
+    const wrapper = await openForm();
+    await saveAs(wrapper, "", "lesley at example");
+
+    await email(wrapper).setValue("lesley@example.org");
+
+    expect(wrapper.find("[role=alert]").exists()).toBe(false);
+  });
+
   it("says the email must be an email address, saving nothing", async () => {
     const fetch = apiHolds();
     const wrapper = await openForm();
@@ -134,7 +142,7 @@ describe("the costume sheets' heading form", () => {
 
     expect(instructions(wrapper).element.value).toBe("Theirs");
     expect(email(wrapper).element.value).toBe("b@example.org");
-    expect(wrapper.find("[role=alert]").exists()).toBe(true);
+    expect(wrapper.get("[role=alert]").text()).toMatch(/Someone else changed/);
   });
 
   it("keeps what was typed when a save fails, saying so", async () => {

@@ -4,7 +4,7 @@ import { ProductionId } from "./running-order.ts";
 
 /** The most the costume sheets' instructions can hold, in characters
  *  (production-costume-sheets FR17). */
-export const MAX_INSTRUCTIONS_LENGTH = 2000;
+export const MAX_COSTUME_SHEET_INSTRUCTIONS_LENGTH = 2000;
 
 /** An email address, or "" for none. */
 const ContactEmail = z.union([z.literal(""), z.email().max(254)]);
@@ -17,7 +17,7 @@ const ContactEmail = z.union([z.literal(""), z.email().max(254)]);
 export const CostumeSheetHeading = z.strictObject({
   productionId: ProductionId,
   /** "" when none. */
-  instructions: z.string().max(MAX_INSTRUCTIONS_LENGTH),
+  instructions: z.string().max(MAX_COSTUME_SHEET_INSTRUCTIONS_LENGTH),
   /** "" when none. */
   contactEmail: ContactEmail,
   /** Goes up on every save, so a stale save can be refused, as item notes' does; 0 for a
@@ -31,7 +31,7 @@ export const CostumeSheetHeading = z.strictObject({
  * 200 returns the saved CostumeSheetHeading; 409 means someone else saved first.
  */
 export const SaveCostumeSheetHeadingRequest = z.strictObject({
-  instructions: z.string().trim().max(MAX_INSTRUCTIONS_LENGTH),
+  instructions: z.string().trim().max(MAX_COSTUME_SHEET_INSTRUCTIONS_LENGTH),
   contactEmail: z.string().trim().pipe(ContactEmail),
   revision: SaveItemNoteRequest.shape.revision,
 });

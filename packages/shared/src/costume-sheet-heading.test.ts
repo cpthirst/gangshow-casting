@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CostumeSheetHeading,
-  MAX_INSTRUCTIONS_LENGTH,
+  MAX_COSTUME_SHEET_INSTRUCTIONS_LENGTH,
   SaveCostumeSheetHeadingRequest,
 } from "./costume-sheet-heading.ts";
 
@@ -36,8 +36,12 @@ describe("a save of the costume sheets' heading", () => {
   });
 
   it("takes instructions up to the limit and refuses one more character", () => {
-    expect(saving({ instructions: "a".repeat(MAX_INSTRUCTIONS_LENGTH) }).success).toBe(true);
-    expect(saving({ instructions: "a".repeat(MAX_INSTRUCTIONS_LENGTH + 1) }).success).toBe(false);
+    expect(
+      saving({ instructions: "a".repeat(MAX_COSTUME_SHEET_INSTRUCTIONS_LENGTH) }).success,
+    ).toBe(true);
+    expect(
+      saving({ instructions: "a".repeat(MAX_COSTUME_SHEET_INSTRUCTIONS_LENGTH + 1) }).success,
+    ).toBe(false);
   });
 
   it("holds nothing else", () => {
@@ -49,7 +53,7 @@ describe("a save of the costume sheets' heading", () => {
 
 describe("the costume sheets' heading", () => {
   it("is 2,000 characters of instructions at most", () => {
-    expect(MAX_INSTRUCTIONS_LENGTH).toBe(2000);
+    expect(MAX_COSTUME_SHEET_INSTRUCTIONS_LENGTH).toBe(2000);
   });
 
   it("holds a production's instructions, email and revision", () => {

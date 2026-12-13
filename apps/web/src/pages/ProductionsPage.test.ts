@@ -5,6 +5,7 @@ import * as confirmDialog from "@/components/common/ConfirmDialog.fixture.ts";
 import { openProduction, openProductionYear, PRODUCTIONS_PATH } from "@/services/production.ts";
 import { signInAs } from "@/services/sign-in.fixture.ts";
 import { useLocalSignIn } from "@/services/sign-in.ts";
+import { noCostumeSheetHeading } from "@/utils/costumes.fixture.ts";
 import ProductionsPage from "./ProductionsPage.vue";
 
 enableAutoUnmount(afterEach);
@@ -15,9 +16,7 @@ function serve(productions: string[], started: () => Response = () => json({}, 5
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === "POST") return started();
     const heading = /\/(\d{4})\/costume-sheet-heading$/.exec(url);
-    if (heading) {
-      return json({ productionId: heading[1], instructions: "", contactEmail: "", revision: 0 });
-    }
+    if (heading) return json(noCostumeSheetHeading(heading[1]));
     return json({ productions });
   });
   vi.stubGlobal("fetch", fetchMock);

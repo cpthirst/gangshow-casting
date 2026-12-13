@@ -82,9 +82,7 @@ describe("PUT the costume sheets' heading", () => {
   });
 
   it.each([
-    ["an email that isn't one", { instructions: "", contactEmail: "lesley at example" }],
-    ["instructions over 2,000 characters", { instructions: "x".repeat(2001), contactEmail: "" }],
-    ["anything else", { instructions: "", contactEmail: "", phone: "01234" }],
+    ["a body the shared schema refuses", { instructions: "", contactEmail: "not an email" }],
     ["not JSON", "{"],
   ])("answers 400 for %s, saving nothing", async (_case, body) => {
     const { headings, save } = setUp();

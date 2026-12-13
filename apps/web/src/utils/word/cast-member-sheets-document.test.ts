@@ -29,6 +29,7 @@ import {
   pageOf,
   readDocx,
   rowHeights,
+  styleOf,
 } from "./docx.fixture.ts";
 
 // Made-up names only: tests never use the real cast (CLAUDE.md safeguarding).
@@ -366,13 +367,14 @@ describe("the Costume Sheets document", () => {
     expect(beforeEachTable).toEqual([heading, heading]);
   });
 
-  it("sets PLEASE NAME EVERYTHING! in bold, larger than the instructions", async () => {
-    const xml = documentXml(await costumeSheetsOf([alex], [], { instructions }));
+  it("sets PLEASE NAME EVERYTHING! in bold, larger than the body text", async () => {
+    const file = await costumeSheetsOf([alex], [], { instructions });
 
+    const xml = documentXml(file);
     const run = /<w:r>(?:(?!<w:r>).)*?PLEASE NAME EVERYTHING!<\/w:t><\/w:r>/s.exec(xml)?.[0] ?? "";
     expect(run).toMatch(/<w:b\/>/);
-    expect(run).toMatch(/<w:sz w:val="(\d+)"\/>/);
-    expect(Number(/<w:sz w:val="(\d+)"\/>/.exec(run)?.[1])).toBeGreaterThan(22);
+    const size = Number(/<w:sz w:val="(\d+)"\/>/.exec(run)?.[1]);
+    expect(size).toBeGreaterThan(styleOf(file, "defaults").size ?? Number.POSITIVE_INFINITY);
   });
 
   it("has only PLEASE NAME EVERYTHING! before the table when nothing is saved", async () => {

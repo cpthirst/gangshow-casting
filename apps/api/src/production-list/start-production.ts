@@ -30,7 +30,8 @@ export function createStartProduction(
 
     // The row in the list goes last, so a listed production always has its cast list, first
     // version and heading. Each is safe to write again, so a start that failed part way can be
-    // retried: a first version or heading already there is a "conflict" or "stale" and the same.
+    // retried: a first version or heading already there is refused ("conflict", "stale") and
+    // left as it was.
     await cast.start(year);
     await runningOrders.save(firstRunningOrder(year, now().toISOString()));
     await copyHeading(costumeSheetHeadings, newestProduction(held), year);

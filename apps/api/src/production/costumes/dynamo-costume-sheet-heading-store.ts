@@ -1,7 +1,10 @@
 import { CostumeSheetHeading } from "@app/shared";
 import { type DynamoDBDocumentClient, GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { partitionFor, unchangedSince, withoutKeys, written } from "#/storage/dynamo-table.ts";
-import type { CostumeSheetHeadingStore } from "./costume-sheet-heading-store.ts";
+import {
+  type CostumeSheetHeadingStore,
+  emptyCostumeSheetHeading,
+} from "./costume-sheet-heading-store.ts";
 
 const HEADING = "COSTUMESHEETHEADING";
 
@@ -17,9 +20,9 @@ export function dynamoCostumeSheetHeadingStore(
       const { Item: row } = await db.send(
         new GetCommand({ TableName: tableName, Key: key(productionId), ConsistentRead: true }),
       );
-      return CostumeSheetHeading.parse(
-        row ? withoutKeys(row) : { productionId, instructions: "", contactEmail: "", revision: 0 },
-      );
+      return row
+        ? CostumeSheetHeading.parse(withoutKeys(row))
+        : emptyCostumeSheetHeading(productionId);
     },
 
     async save(productionId, revision, fields) {

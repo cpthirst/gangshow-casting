@@ -19,7 +19,8 @@ export interface CostumeSheetHeadingStore {
   ): Promise<CostumeSheetHeading | "stale">;
 }
 
-const empty = (productionId: string): CostumeSheetHeading => ({
+/** A production's heading before anyone saves one. */
+export const emptyCostumeSheetHeading = (productionId: string): CostumeSheetHeading => ({
   productionId,
   instructions: "",
   contactEmail: "",
@@ -48,7 +49,9 @@ function costumeSheetHeadingStoreOver(
 }
 
 export const inMemoryCostumeSheetHeadingStore = () =>
-  costumeSheetHeadingStoreOver(documentsInMemory<CostumeSheetHeading>([], empty));
+  costumeSheetHeadingStoreOver(
+    documentsInMemory<CostumeSheetHeading>([], emptyCostumeSheetHeading),
+  );
 
 /** Local file: `<dataDir>/<productionId>/costume-sheet-heading.json` (git-ignored), created
  *  with the first save. It holds a volunteer's email (ADR 0045), so kept owner-only. */
@@ -59,6 +62,6 @@ export const fileCostumeSheetHeadingStore = (dataDir: string) =>
       fileName: "costume-sheet-heading.json",
       label: "Costume sheet heading",
       schema: CostumeSheetHeading,
-      empty,
+      empty: emptyCostumeSheetHeading,
     }),
   );

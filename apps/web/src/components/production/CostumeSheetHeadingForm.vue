@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
   CostumeSheetHeading,
-  MAX_INSTRUCTIONS_LENGTH,
+  MAX_COSTUME_SHEET_INSTRUCTIONS_LENGTH,
   SaveCostumeSheetHeadingRequest,
 } from "@app/shared";
 import { computed, onMounted, ref, watch } from "vue";
@@ -31,14 +31,23 @@ const { idFor, errorFor, invalid } = useFieldIds(
   computed(() => ({ instructions: "", "contact-email": emailError.value })),
 );
 
+/** What was last loaded or saved. */
+const held = ref<CostumeSheetHeading>();
+
 function show(heading: CostumeSheetHeading) {
+  held.value = heading;
   revision.value = heading.revision;
   instructions.value = heading.instructions;
   contactEmail.value = heading.contactEmail;
 }
 
-watch([instructions, contactEmail], () => {
+// Typing makes any earlier message out of date. Showing what's saved isn't typing, so it
+// keeps the message that explains it.
+watch([instructions, contactEmail], ([typed, email]) => {
+  if (typed === held.value?.instructions && email === held.value.contactEmail) return;
   announcement.value = "";
+  emailError.value = "";
+  formError.value = "";
 });
 
 async function load() {
@@ -57,7 +66,7 @@ async function save() {
     const wrong = new Set(request.error.issues.map((issue) => issue.path[0]));
     if (wrong.has("contactEmail")) emailError.value = "Enter an email address.";
     if (wrong.has("instructions")) {
-      formError.value = `Instructions can be up to ${MAX_INSTRUCTIONS_LENGTH.toLocaleString("en-GB")} characters.`;
+      formError.value = `Instructions can be up to ${MAX_COSTUME_SHEET_INSTRUCTIONS_LENGTH.toLocaleString("en-GB")} characters.`;
     }
     return;
   }
@@ -102,7 +111,7 @@ onMounted(async () => {
         <CountedTextarea
           :id="idFor('instructions')"
           v-model="instructions"
-          :max="MAX_INSTRUCTIONS_LENGTH"
+          :max="MAX_COSTUME_SHEET_INSTRUCTIONS_LENGTH"
           name="instructions"
           rows="8"
         />

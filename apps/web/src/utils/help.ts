@@ -639,17 +639,17 @@ export const pageHelp: PageHelp[] = [
       },
       {
         name: "Add production",
-        does: "Starts a new production for a four-digit year later than the newest. It starts empty but for a copy of the newest's Costume sheets: no cast, items or casting carry over. Everyone opens it from their next page load.",
+        does: "Starts a new production for a four-digit year later than the newest. It starts empty, apart from a copy of the newest production's Costume sheets: no cast, items or casting carry over. Everyone opens it from their next page load.",
         access: "admins",
       },
       {
         name: "Costume sheets",
-        does: 'What heads every costume sheet in the newest production, under PLEASE NAME EVERYTHING!: the Instructions, as typed, and "Any problems" with the Wardrobe contact email. Either can be left empty. A new production starts with a copy, to change for its year.',
+        does: 'Sets what every costume sheet in the newest production shows under PLEASE NAME EVERYTHING!: the Instructions, line by line, then "Any problems" and the Wardrobe contact email. Either can be left empty. A new production starts with a copy, to change for its year.',
         access: "admins",
       },
       {
         name: "Delete production",
-        does: `Deletes a past production for good: its cast, running orders, casting, props, files, mics and notes. It asks first, and can't be undone, though copies stay in backups for up to ${BACKUP_WINDOW_DAYS} days. The newest can't be deleted, and nobody's account changes. If a delete stops part way, the production shows as Not finished and can't be opened: delete it again to finish.`,
+        does: `Deletes a past production for good: its cast, running orders, casting, props, costumes, Costume sheets, files, mics and notes. It asks first, and can't be undone, though copies stay in backups for up to ${BACKUP_WINDOW_DAYS} days. The newest can't be deleted, and nobody's account changes. If a delete stops part way, the production shows as Not finished and can't be opened: delete it again to finish.`,
         access: "admins",
       },
     ],
