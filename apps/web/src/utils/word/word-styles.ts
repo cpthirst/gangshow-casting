@@ -30,10 +30,10 @@ export const lineHeightOf = (size: number) => Math.round((size / 2) * 1.2 * 20);
 /** One line of body text. */
 export const LINE_HEIGHT = lineHeightOf(BODY_SIZE);
 
-/** Word's font sizes, in points, as its Decrease Font Size steps down them. */
+/** Word's usual font sizes, in points. */
 const WORD_SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72];
 
-/** The next size down Word's list, as Decrease Font Size gives; the smallest stays. */
+/** The next of Word's usual sizes down; the smallest stays. */
 export function oneSizeSmaller(size: number) {
   const smaller = WORD_SIZES.filter((points) => points * 2 < size).at(-1);
   return smaller === undefined ? size : smaller * 2;
@@ -60,8 +60,8 @@ const heading = (size: number, before: number, after: number) => ({
   paragraph: { spacing: { before, after } },
 });
 
-/** The styles, every size set by `sized`: as they are unless a document says otherwise. */
-export const wordStylesSized = (sized: Sizing = asItIs): IStylesOptions => ({
+/** The styles, every size set by `sized`. */
+export const wordStylesSized = (sized: Sizing): IStylesOptions => ({
   default: {
     document: {
       run: { font: FONT, size: sized(BODY_SIZE) },
@@ -73,7 +73,7 @@ export const wordStylesSized = (sized: Sizing = asItIs): IStylesOptions => ({
   },
 });
 
-export const wordStyles = wordStylesSized();
+export const wordStyles = wordStylesSized(asItIs);
 
 /** Text in a table cell: no space after it, so rows stay as tall as they're set. */
 export const CELL_SPACING = { after: 0 };

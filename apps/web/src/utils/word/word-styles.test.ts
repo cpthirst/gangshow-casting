@@ -94,10 +94,7 @@ describe("oneSizeSmaller", () => {
     [28, 24],
     [36, 32],
     [16, 16],
-  ])(
-    "takes %i half-points to the next size down Word's list, %i, as Decrease Font Size does",
-    (size, smaller) => {
-      expect(oneSizeSmaller(size)).toBe(smaller);
-    },
-  );
+  ])("takes %i half-points to the next of Word's usual sizes down, %i", (size, smaller) => {
+    expect(oneSizeSmaller(size)).toBe(smaller);
+  });
 });

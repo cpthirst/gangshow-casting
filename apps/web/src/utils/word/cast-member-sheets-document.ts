@@ -102,12 +102,8 @@ const castingSheets: SheetKind<LatestShow> = {
   sized: asItIs,
 };
 
-/** The costume sheets' text, every size one smaller than the other documents' (changed
- *  2026-12-13 at the user's request), so more fits on a page. */
-const costumeSized = oneSizeSmaller;
-
-/** Larger than the body text: 14 pt, one size smaller as the rest are, so 12 pt. */
-const NAME_EVERYTHING_SIZE = costumeSized(28);
+/** Larger than the body text: 12 pt, one size smaller than 14 pt as the rest are. */
+const NAME_EVERYTHING_SIZE = oneSizeSmaller(28);
 /** Word's standard Dark Red, which reads better on paper than pure red. */
 const NAME_EVERYTHING_COLOUR = "C00000";
 
@@ -156,7 +152,8 @@ const costumeSheets: SheetKind<LatestCostumeSheets> = {
   },
   hatchesBlanks: true,
   introOf: costumeSheetIntro,
-  sized: costumeSized,
+  // One size smaller than the other documents, so more fits on a page.
+  sized: oneSizeSmaller,
 };
 
 /** "Scouts · 1st Anytown", leaving out whatever isn't set: never the screen's "Not set" on

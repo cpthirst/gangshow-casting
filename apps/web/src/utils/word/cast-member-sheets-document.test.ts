@@ -379,15 +379,6 @@ describe("the Costume Sheets document", () => {
     expect(size).toBeGreaterThan(styleOf(file, "defaults").size ?? Number.POSITIVE_INFINITY);
   });
 
-  it("sets every style one Word size smaller than the other documents: 10 pt text, 16 and 12 pt headings", async () => {
-    const file = await costumeSheetsOf([alex]);
-
-    // In half-points, as Word stores them.
-    expect(
-      ["defaults", "Heading1", "Heading2", "Heading3"].map((id) => styleOf(file, id).size),
-    ).toEqual([20, 32, 24, 22]);
-  });
-
   it("has only PLEASE NAME EVERYTHING! before the table when nothing is saved", async () => {
     const sheets = pages(readDocx(await costumeSheetsOf([alex])));
 
@@ -555,17 +546,23 @@ describe("what the casting and costume sheets share", () => {
     },
   );
 
-  // Two lines of their text (a line is 1.2 times the size), in twentieths of a point, for
-  // each item, the unprinted one included: 11 pt on the casting sheets, 10 pt on the costume.
-  const rowHeight = { casting: 528, costume: 480 };
-
-  it.each(Object.entries(sheets))(
-    "the %s sheets make every item row two lines of their text tall",
-    async (kind, doc) => {
+  // The costume sheets are one size smaller throughout: 10 pt text and 16 and 12 pt headings,
+  // against the casting sheets' 11, 18 and 14 pt. Item rows are two lines of that text (a line
+  // is 1.2 times the size), each item's, the unprinted one included.
+  it.each([
+    ["casting", sheets.casting, { styles: [22, 36, 28, 24], rowHeight: 528 }],
+    ["costume", sheets.costume, { styles: [20, 32, 24, 22], rowHeight: 480 }],
+  ] as const)(
+    "the %s sheets size their text, and make every item row two lines of it",
+    async (_kind, doc, { styles, rowHeight }) => {
       const file = new Uint8Array(await Packer.toBuffer(doc));
 
-      const height = rowHeight[kind as keyof typeof rowHeight];
-      expect(rowHeights(file).filter((row) => row !== undefined)).toEqual([height, height]);
+      // In half-points and twentieths of a point, as Word stores them.
+      const sizes = ["defaults", "Heading1", "Heading2", "Heading3"].map(
+        (id) => styleOf(file, id).size,
+      );
+      expect(sizes).toEqual(styles);
+      expect(rowHeights(file).filter((row) => row !== undefined)).toEqual([rowHeight, rowHeight]);
     },
   );
 });
