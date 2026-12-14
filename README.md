@@ -287,7 +287,7 @@ These cover humans and agents alike, and `pnpm install` installs them.
 | Workflow | Trigger | Does |
 |---|---|---|
 | `ci.yml` | push to any branch except release branches | `check` (`pnpm check`, the same gate as local), `browser` (the layout tests) and `database` (the DynamoDB tests) |
-| `pr-title.yml` | `pull_request_target` | `commitlint` on the PR title. With squash merges, the title becomes the commit on `main` |
+| `pr-title.yml` | `pull_request` | `commitlint` on the PR title. With squash merges, the title becomes the commit on `main` |
 | `release-please.yml` | push to `main` | Keeps a release PR open (version bump + CHANGELOG). Merging it creates the `vX.Y.Z` tag and a GitHub Release |
 | `dependabot.yml` | weekly | Grouped updates: `fix(deps)` for runtime dependencies (patch release), `chore(deps)` for dev dependencies, `ci(deps)` for GitHub Actions |
 
@@ -400,7 +400,7 @@ This repo was built iteratively, as a coaching exercise in harness engineering. 
 | **2. Skills** | PRD → story map → story → implement → PR, ADRs, docs validator | A template is only a suggestion until a check enforces it. Approval checkpoints sit where mistakes are expensive: scope and slicing |
 | **3. Subagents** | Four read-only reviewers + the review loop | Restricting tools enforces separation of duties. The clean-code standard went into *both* the author's rules and the reviewer's checks |
 | **4. CI** | `pnpm check` on GitHub, Dependabot | We **dropped** an AI PR review in CI: it repeated the local review loop at extra token cost. *Gate where risk enters, not everywhere* |
-| **5. Versioning** | commitlint, PR-title check, release-please | Real releases exposed real bugs: a first release proposed as 1.0.0 (missing `initial-version`), release PR titles failing commitlint, Biome rejecting release-please's manifest, and bot PRs waiting for approval (fixed by triggering CI on `push` and title checks on `pull_request_target`) |
+| **5. Versioning** | commitlint, PR-title check, release-please | Real releases exposed real bugs: a first release proposed as 1.0.0 (missing `initial-version`), release PR titles failing commitlint, Biome rejecting release-please's manifest, and bot PRs waiting for approval (fixed by triggering CI on `push` and title checks on `pull_request_target`, until GitHub blocked that by default on public repos in December 2026 and the title check moved back to `pull_request`) |
 | **6. Branch protection** | `pre-push` hook | GitHub doesn't enforce rulesets on free private repos. Lefthook silently skipped the check on already-pushed branches, so the protection moved into a script |
 | **7. Reset** | Removed the assumed Hono / Lambda / CloudFront stack (ADR 0005) | Agents copy whatever patterns they find. Unmade decisions shouldn't sit in the code looking like made ones |
 | **8. Walking skeleton** | Lambda-shaped health handler, `node:http` dev server, Vue health status (ADR 0006) | `security-reviewer` caught the dev API listening on every network interface; it now binds to loopback |

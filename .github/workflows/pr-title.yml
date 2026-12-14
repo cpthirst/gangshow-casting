@@ -3,12 +3,12 @@ name: PR title
 # Squash merges turn the PR title into the commit on main, which release-please
 # reads to decide the version bump, so the title must be a Conventional Commit.
 #
-# pull_request_target, not pull_request: events from GITHUB_TOKEN (release-please's PRs)
-# don't start pull_request_target runs, so there's nothing to approve. It runs the workflow
-# from the base branch with the base branch's code, which is safe here because we never
-# check out or execute the PR's code; we only read its title.
+# pull_request, not pull_request_target: GitHub blocks pull_request_target on public repos by
+# default from 2026-12-02, and this job needs no secrets, only read access. A release-please
+# PR's run waits for approval, then the job below skips it (ADR 0004). A PR with merge
+# conflicts gets no run until they're resolved.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened]
 
 permissions:
@@ -21,8 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # Checks out the base branch (the default for pull_request_target): our commitlint config,
-      # not the PR's code.
+      # Checks out the PR's merge commit, so a PR that changes commitlint.config.js (or this
+      # file) is judged by its own rules: review those changes by eye.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
