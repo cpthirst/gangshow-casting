@@ -72,3 +72,4 @@ E1.S1 → E1.S2 → E1.S3 → E2.S1 → E2.S2 → E3.S1 → E2.S3 → E1.S4 → 
 | FR17 | E2.S4 |
 | FR18 | E2.S4 |
 | FR19 | E2.S4 |
+| FR20 | (user request 2026-12-14, no story) |

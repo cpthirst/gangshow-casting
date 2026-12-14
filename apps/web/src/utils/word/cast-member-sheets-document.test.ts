@@ -34,6 +34,8 @@ import {
 
 // Made-up names only: tests never use the real cast (CLAUDE.md safeguarding).
 const noHeading = noCostumeSheetHeading();
+/** The page before each gang's costume sheets. */
+const GANG_PAGES = ["-: Junior Gang", "-: Senior Gang"];
 let nextId = 1;
 const member = (
   firstName: string,
@@ -311,6 +313,10 @@ describe("the Costume Sheets document", () => {
     return new Uint8Array(await Packer.toBuffer(doc));
   }
 
+  /** The person's pages, leaving out the pages naming each gang. */
+  const sheetPagesOf = (file: Uint8Array) =>
+    pages(readDocx(file)).filter((page) => !GANG_PAGES.includes(page.join()));
+
   const costumeTablesOf = (file: Uint8Array) =>
     readDocx(file).flatMap((block) => (block.kind === "table" ? [block.rows] : []));
 
@@ -335,7 +341,7 @@ describe("the Costume Sheets document", () => {
   };
 
   it("has a page for each person in section order, headed with the show and their name, not their section or group", async () => {
-    const sheets = pages(readDocx(await costumeSheetsOf([sam, jo, alex])));
+    const sheets = sheetPagesOf(await costumeSheetsOf([sam, jo, alex]));
 
     expect(sheets.map((page) => page.slice(0, 3))).toEqual([
       ["Heading1: Gang Show 2027", "Heading2: Alex Morgan", NAME_EVERYTHING],
@@ -405,13 +411,13 @@ describe("the Costume Sheets document", () => {
   });
 
   it("has only PLEASE NAME EVERYTHING! before the table when nothing is saved", async () => {
-    const sheets = pages(readDocx(await costumeSheetsOf([alex])));
+    const sheets = sheetPagesOf(await costumeSheetsOf([alex]));
 
     expect(sheets[0]?.slice(2)).toEqual([NAME_EVERYTHING]);
   });
 
   it("leaves out the contact line when there's no email", async () => {
-    const sheets = pages(readDocx(await costumeSheetsOf([alex], [], { instructions })));
+    const sheets = sheetPagesOf(await costumeSheetsOf([alex], [], { instructions }));
 
     expect(sheets[0]?.slice(2)).toEqual([
       NAME_EVERYTHING,
@@ -543,6 +549,92 @@ describe("the Costume Sheets document", () => {
       ["1", "Opening Number", "✓(Smee)", "Striped shirt", "Red hat"],
       ["1", "Opening Number", "✓(Pirates)", "Bandana", "Boots"],
     ]);
+  });
+});
+
+describe("the Costume Sheets by gang", () => {
+  const cub = member("Poppy", "Example", "cubs");
+  const scout = member("Sam", "Clark", "scouts");
+  const unset = member("Dan", "Evans", null);
+  const show = aRunningOrder(
+    [
+      anItem("Junior Opening", { gang: "junior" }),
+      anItem("Senior Sketch", { gang: "senior" }),
+      anItem("Everyone Song", { gang: "both" }),
+    ],
+    [anItem("Senior Finale", { gang: "senior" })],
+  );
+  show.halves[0].name = "Act One";
+  show.halves[1].name = "Act Two";
+
+  async function costumeSheetsOf(cast: CastMember[]) {
+    const doc = costumeSheetsDocument({
+      order: show,
+      roles: [],
+      cast,
+      costumes: [],
+      heading: noHeading,
+    });
+    return new Uint8Array(await Packer.toBuffer(doc));
+  }
+
+  it("puts a page saying Junior Gang before the Junior sheets, and Senior Gang before the Senior", async () => {
+    const sheets = pages(readDocx(await costumeSheetsOf([scout, unset, cub])));
+
+    expect(sheets.map((page) => page[1] ?? page[0])).toEqual([
+      "-: Junior Gang",
+      "Heading2: Poppy Example",
+      "-: Senior Gang",
+      "Heading2: Sam Clark",
+      "Heading2: Dan Evans",
+    ]);
+    expect(sheets[0]).toHaveLength(1);
+  });
+
+  it("leaves out the page for a gang with nobody in it", async () => {
+    const sheets = pages(readDocx(await costumeSheetsOf([scout])));
+
+    expect(sheets.map((page) => page[1] ?? page[0])).toEqual([
+      "-: Senior Gang",
+      "Heading2: Sam Clark",
+    ]);
+  });
+
+  it("sets the gang's name large, bold, underlined and centred", async () => {
+    const xml = documentXml(await costumeSheetsOf([cub]));
+
+    const paragraph =
+      /<w:p[ >](?:(?!<w:p[ >]).)*?Junior Gang<\/w:t>.*?<\/w:p>/s.exec(xml)?.[0] ?? "";
+    expect(paragraph).toContain('<w:jc w:val="center"/>');
+    expect(paragraph).toMatch(/<w:b\/>/);
+    expect(paragraph).toMatch(/<w:u w:val="single"\/>/);
+    expect(Number(/<w:sz w:val="(\d+)"\/>/.exec(paragraph)?.[1])).toBe(72);
+  });
+
+  it("lists only the items for the person's gang or both, keeping their programme numbers", async () => {
+    const tables = readDocx(await costumeSheetsOf([cub, scout])).flatMap((block) =>
+      block.kind === "table" ? [block.rows.slice(1).map((row) => row.cells.slice(0, 2))] : [],
+    );
+
+    expect(tables).toEqual([
+      [["Act One"], ["1", "Junior Opening"], ["3", "Everyone Song"]],
+      [
+        ["Act One"],
+        ["2", "Senior Sketch"],
+        ["3", "Everyone Song"],
+        ["Act Two"],
+        ["1", "Senior Finale"],
+      ],
+    ]);
+  });
+
+  it("leaves the casting sheets as they were: no gang pages, and every item", async () => {
+    const doc = castingSheetsDocument({ order: show, roles: [], cast: [cub] });
+    const blocks = readDocx(new Uint8Array(await Packer.toBuffer(doc)));
+
+    expect(pages(blocks).map((page) => page[1])).toEqual(["Heading2: Poppy Example"]);
+    const [table] = blocks.flatMap((block) => (block.kind === "table" ? [block.rows] : []));
+    expect(table?.filter((row) => row.cells.length === 3)).toHaveLength(5);
   });
 });
 
