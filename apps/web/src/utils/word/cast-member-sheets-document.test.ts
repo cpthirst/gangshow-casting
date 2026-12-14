@@ -603,7 +603,8 @@ describe("the Costume Sheets by gang", () => {
   it("sets the gang's name large, bold, underlined and centred", async () => {
     const xml = documentXml(await costumeSheetsOf([cub]));
 
-    const paragraph = /<w:p>(?:(?!<w:p>).)*?Junior Gang<\/w:t>.*?<\/w:p>/s.exec(xml)?.[0] ?? "";
+    const paragraph =
+      /<w:p[ >](?:(?!<w:p[ >]).)*?Junior Gang<\/w:t>.*?<\/w:p>/s.exec(xml)?.[0] ?? "";
     expect(paragraph).toContain('<w:jc w:val="center"/>');
     expect(paragraph).toMatch(/<w:b\/>/);
     expect(paragraph).toMatch(/<w:u w:val="single"\/>/);
