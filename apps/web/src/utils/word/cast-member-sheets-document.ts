@@ -39,8 +39,8 @@ import {
 // The casting sheets tick the items they're in (casting-overview-by-item FR9–FR13, as amended
 // by production-costume-sheets FR12); the costume sheets give their role and costume in each
 // (production-costume-sheets FR10, FR11), cross-hatching the blank ones (FR15). Only their
-// name, section and group: a sheet handed to a young person shows nobody else's details
-// (ADR 0022).
+// name, and on a casting sheet their section and group: a sheet handed to a young person
+// shows nobody else's details (ADR 0022).
 
 // In twentieths of a point. A4 with narrow margins, and item rows two lines of their text
 // tall. A long show carries on over the page, header row repeated. The logo is small and a
@@ -66,7 +66,9 @@ interface SheetKind<Show extends LatestShow> {
   /** Whether those cells are cross-hatched where they're blank, so the cast see they were
    *  left blank on purpose rather than missed. */
   hatchesBlanks: boolean;
-  /** What every page says between the person's details and their table. */
+  /** Whether the page gives the person's section and group under their name. */
+  showsDetails: boolean;
+  /** What every page says between the person's name (and details, if shown) and their table. */
   introOf: (show: Show) => Paragraph[];
   /** Every text size, as the kind sets it. */
   sized: Sizing;
@@ -98,6 +100,7 @@ const castingSheets: SheetKind<LatestShow> = {
     [rolesHeld(show.roles, member, itemId).length > 0 ? TICK : ""],
   ],
   hatchesBlanks: false,
+  showsDetails: true,
   introOf: () => [],
   sized: asItIs,
 };
@@ -158,6 +161,8 @@ const costumeSheets: SheetKind<LatestCostumeSheets> = {
     });
   },
   hatchesBlanks: true,
+  // Left out to save room on the page (FR10, as amended 2026-12-14).
+  showsDetails: false,
   introOf: costumeSheetIntro,
   sized: twoSizesSmaller,
 };
@@ -269,7 +274,7 @@ function sheetOf<Show extends LatestShow>(
   member: CastMember,
   first: boolean,
 ) {
-  const details = detailsOf(member);
+  const details = kind.showsDetails ? detailsOf(member) : "";
   return [
     new Paragraph({
       heading: HeadingLevel.HEADING_1,
