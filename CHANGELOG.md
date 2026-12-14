@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.72.0](https://github.com/cpthirst/gangshow-casting/compare/v1.71.0...v1.72.0) (2026-12-14)
+
+
+### Features
+
+* **web:** split the costume sheets by gang, each listing its own items ([#267](https://github.com/cpthirst/gangshow-casting/issues/267)) ([22a3ce5](https://github.com/cpthirst/gangshow-casting/commit/22a3ce5a17f2df5d93b85bfad3071090d13c81a3))
+
 ## [1.71.0](https://github.com/cpthirst/gangshow-casting/compare/v1.70.0...v1.71.0) (2026-12-14)
 
 
