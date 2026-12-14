@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.71.0](https://github.com/cpthirst/gangshow-casting/compare/v1.70.0...v1.71.0) (2026-12-14)
+
+
+### Features
+
+* **web:** leave section and group off the costume sheets ([#264](https://github.com/cpthirst/gangshow-casting/issues/264)) ([3fb7c06](https://github.com/cpthirst/gangshow-casting/commit/3fb7c066b9abb7acd85a630811dc6a8a5e17ddcc))
+
 ## [1.70.0](https://github.com/cpthirst/gangshow-casting/compare/v1.69.0...v1.70.0) (2026-12-13)
 
 
