@@ -334,12 +334,12 @@ describe("the Costume Sheets document", () => {
       .map((row) => row.cells);
   };
 
-  it("has a page for each person in section order, headed with the show, their name, section and group", async () => {
+  it("has a page for each person in section order, headed with the show and their name, not their section or group", async () => {
     const sheets = pages(readDocx(await costumeSheetsOf([sam, jo, alex])));
 
     expect(sheets.map((page) => page.slice(0, 3))).toEqual([
-      ["Heading1: Gang Show 2027", "Heading2: Alex Morgan", "-: Scouts · 1st Anytown"],
-      ["Heading1: Gang Show 2027", "Heading2: Jo Brown", "-: Explorers · Anytown Unit"],
+      ["Heading1: Gang Show 2027", "Heading2: Alex Morgan", NAME_EVERYTHING],
+      ["Heading1: Gang Show 2027", "Heading2: Jo Brown", NAME_EVERYTHING],
       ["Heading1: Gang Show 2027", "Heading2: Sam Patel", NAME_EVERYTHING],
     ]);
   });
@@ -356,7 +356,7 @@ describe("the Costume Sheets document", () => {
     );
 
     const beforeEachTable = blocks.flatMap((block, i) =>
-      block.kind === "table" ? [pages(blocks.slice(0, i)).at(-1)?.slice(3)] : [],
+      block.kind === "table" ? [pages(blocks.slice(0, i)).at(-1)?.slice(2)] : [],
     );
     const heading = [
       NAME_EVERYTHING,
@@ -407,13 +407,13 @@ describe("the Costume Sheets document", () => {
   it("has only PLEASE NAME EVERYTHING! before the table when nothing is saved", async () => {
     const sheets = pages(readDocx(await costumeSheetsOf([alex])));
 
-    expect(sheets[0]?.slice(3)).toEqual([NAME_EVERYTHING]);
+    expect(sheets[0]?.slice(2)).toEqual([NAME_EVERYTHING]);
   });
 
   it("leaves out the contact line when there's no email", async () => {
     const sheets = pages(readDocx(await costumeSheetsOf([alex], [], { instructions })));
 
-    expect(sheets[0]?.slice(3)).toEqual([
+    expect(sheets[0]?.slice(2)).toEqual([
       NAME_EVERYTHING,
       "-: All Gang to have:-",
       "-: Black pumps and black ankle socks",
