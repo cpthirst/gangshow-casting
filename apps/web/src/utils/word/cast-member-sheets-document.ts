@@ -1,4 +1,13 @@
-import { type CastMember, type Role, unprintedHeadingColour } from "@app/shared";
+import {
+  type CastMember,
+  castableIn,
+  Gang,
+  gangLabels,
+  gangOf,
+  type ItemGang,
+  type Role,
+  unprintedHeadingColour,
+} from "@app/shared";
 import {
   AlignmentType,
   Document,
@@ -12,6 +21,7 @@ import {
   TableLayoutType,
   TableRow,
   TextRun,
+  UnderlineType,
   WidthType,
 } from "docx";
 import type { LatestCostumeSheets, LatestShow } from "@/services/latest-show.ts";
@@ -40,7 +50,8 @@ import {
 // by production-costume-sheets FR12); the costume sheets give their role and costume in each
 // (production-costume-sheets FR10, FR11), cross-hatching the blank ones (FR15). Only their
 // name, and on a casting sheet their section and group: a sheet handed to a young person
-// shows nobody else's details (ADR 0022).
+// shows nobody else's details (ADR 0022). The costume sheets come in two gangs, each after a
+// page naming it, and list only the items for the person's gang (FR20).
 
 // In twentieths of a point. A4 with narrow margins, and item rows two lines of their text
 // tall. A long show carries on over the page, header row repeated. The logo is small and a
@@ -66,6 +77,9 @@ interface SheetKind<Show extends LatestShow> {
   /** Whether those cells are cross-hatched where they're blank, so the cast see they were
    *  left blank on purpose rather than missed. */
   hatchesBlanks: boolean;
+  /** Whether the sheets come gang by gang, each after a page naming it, listing only the
+   *  items the person can be cast in. */
+  byGang: boolean;
   /** Whether the page gives the person's section and group under their name. */
   showsDetails: boolean;
   /** What every page says between the person's name (and details, if shown) and their table. */
@@ -100,6 +114,7 @@ const castingSheets: SheetKind<LatestShow> = {
     [rolesHeld(show.roles, member, itemId).length > 0 ? TICK : ""],
   ],
   hatchesBlanks: false,
+  byGang: false,
   showsDetails: true,
   introOf: () => [],
   sized: asItIs,
@@ -161,6 +176,7 @@ const costumeSheets: SheetKind<LatestCostumeSheets> = {
     });
   },
   hatchesBlanks: true,
+  byGang: true,
   // Left out to save room on the page (FR10, as amended 2026-12-14).
   showsDetails: false,
   introOf: costumeSheetIntro,
@@ -212,14 +228,49 @@ const cell = (content: CellText, options: CellOptions = {}) =>
  *  or null for an item left out of the printed programme. */
 interface SheetHalf {
   name: string;
-  items: { id: string; number: number | null; title: string }[];
+  items: { id: string; number: number | null; title: string; gang: ItemGang }[];
 }
 
 const halvesOf = (show: LatestShow): SheetHalf[] =>
   runningClock(show.order).halves.map(({ half, rows }) => ({
     name: half.name,
-    items: rows.map(({ item, number }) => ({ id: item.id, number, title: item.title })),
+    items: rows.map(({ item, number }) => ({
+      id: item.id,
+      number,
+      title: item.title,
+      gang: item.gang,
+    })),
   }));
+
+/** The halves with only the items the person can be cast in, leaving out a half with none. */
+const halvesFor = (halves: SheetHalf[], member: CastMember) =>
+  halves
+    .map((half) => ({
+      ...half,
+      items: half.items.filter((item) => castableIn(item.gang, member.section)),
+    }))
+    .filter((half) => half.items.length > 0);
+
+/** 36 pt: the gang's name fills its page. */
+const GANG_NAME_SIZE = 72;
+/** About the middle of the page: half its height, less the top margin and the name's line. */
+const GANG_NAME_DROP = A4.height / 2 - MARGIN.top - GANG_NAME_SIZE * 10;
+
+/** A page that says whose sheets follow: "Junior Gang", large, bold, underlined, centred. */
+const gangPage = (gang: Gang, first: boolean) =>
+  new Paragraph({
+    alignment: AlignmentType.CENTER,
+    pageBreakBefore: !first,
+    spacing: { before: GANG_NAME_DROP },
+    children: [
+      new TextRun({
+        text: `${gangLabels[gang]} Gang`,
+        bold: true,
+        underline: { type: UnderlineType.SINGLE },
+        size: GANG_NAME_SIZE,
+      }),
+    ],
+  });
 
 function itemsTable<Show extends LatestShow>(
   kind: SheetKind<Show>,
@@ -291,10 +342,24 @@ function sheetOf<Show extends LatestShow>(
   ];
 }
 
-/** A page per cast member, by section, then surname, then first name. */
+/** A page per cast member, by section, then surname, then first name; by gang first, if the
+ *  kind says so. */
 function sheetsDocument<Show extends LatestShow>(kind: SheetKind<Show>, show: Show) {
   const members = castBySection(show.cast).flatMap((section) => section.members);
   const halves = halvesOf(show);
+  const sheets = (group: CastMember[], first: boolean) =>
+    group.flatMap((member, i) =>
+      sheetOf(
+        kind,
+        show,
+        kind.byGang ? halvesFor(halves, member) : halves,
+        member,
+        first && i === 0,
+      ),
+    );
+  const gangs = Gang.options
+    .map((gang) => ({ gang, members: members.filter((member) => gangOf(member.section) === gang) }))
+    .filter((group) => group.members.length > 0);
   return new Document({
     styles: wordStylesSized(kind.sized),
     title: `${show.order.title} ${kind.holds}`,
@@ -302,7 +367,12 @@ function sheetsDocument<Show extends LatestShow>(kind: SheetKind<Show>, show: Sh
       {
         properties: { page: { size: A4, margin: MARGIN } },
         headers: { default: logoHeader(SMALL_LOGO) },
-        children: members.flatMap((member, i) => sheetOf(kind, show, halves, member, i === 0)),
+        children: kind.byGang
+          ? gangs.flatMap((group, i) => [
+              gangPage(group.gang, i === 0),
+              ...sheets(group.members, false),
+            ])
+          : sheets(members, true),
       },
     ],
   });
