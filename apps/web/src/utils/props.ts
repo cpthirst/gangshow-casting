@@ -116,8 +116,8 @@ export function carriersHint(quantity: number, chosen: number) {
 }
 
 /** One item in the props list: its notes ("" for none) and props, each prop with its
- *  quantity, its roles and who in them carries it (or why nobody does), and what's left to
- *  sort out about its carriers. */
+ *  quantity, its roles and who in them carries it (or why nobody does), its note ("" for
+ *  none), and what's left to sort out about its carriers. */
 export interface PropsListItem {
   title: string;
   /** Its programme number; null when it isn't in the printed programme. */
@@ -127,7 +127,8 @@ export interface PropsListItem {
     name: string;
     quantity: number;
     roles: { name: string; cast: string }[];
-    notes: string[];
+    note: string;
+    toSortOut: string[];
   }[];
 }
 
@@ -164,7 +165,8 @@ export function propsListOf(show: {
               name: role.name,
               cast: carriers || none,
             })),
-            notes: [
+            note: prop.note ?? "",
+            toSortOut: [
               ...(toChoose > 0 ? [toChooseLabel(toChoose)] : []),
               ...(notGiven > 0 ? [notGivenLabel(notGiven)] : []),
             ],
@@ -175,11 +177,12 @@ export function propsListOf(show: {
   }));
 }
 
-/** The prop form's fields, as typed: the roles and carriers picked, and the search for one
- *  more of each. */
+/** The prop form's fields, as typed: the roles and carriers picked, the search for one
+ *  more of each, and the note. */
 export interface PropFormFields {
   name: string;
   quantity: string;
+  note: string;
   role: CastMemberChoice;
   roleIds: number[];
   carrier: CastMemberChoice;
@@ -206,6 +209,7 @@ export function propDetailsFrom(
     quantity,
     roleIds: form.roleIds,
     carrierIds,
+    note: form.note,
   });
   const errors: Partial<Record<keyof PropFormFields, string>> = {};
   const issues = parsed.error?.issues ?? [];

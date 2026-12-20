@@ -450,13 +450,13 @@ export const pageHelp: PageHelp[] = [
       ...productionItemNavigationLines,
       {
         name: "Add prop",
-        does: "Adds a prop by name, quantity and roles. When there are more people than the quantity, also choose who carries it.",
+        does: "Adds a prop by name, quantity, roles and an optional note. When there are more people than the quantity, also choose who carries it.",
         access: "props",
       },
       {
         icons: [icons.edit],
         name: "Edit",
-        does: "Changes a prop's name, quantity, the roles that use it or who carries it.",
+        does: "Changes a prop's name, quantity, note, the roles that use it or who carries it.",
         access: "props",
       },
       {

@@ -78,6 +78,14 @@ export const wordStyles = wordStylesSized(asItIs);
 /** Text in a table cell: no space after it, so rows stay as tall as they're set. */
 export const CELL_SPACING = { after: 0 };
 
+/** Free text as runs that keep the line breaks it was typed with. */
+export const typedLines = (text: string) =>
+  text.split(/\r?\n/).map((line, i) => new TextRun({ text: line, break: i > 0 ? 1 : 0 }));
+
+/** Free text in a table cell, keeping its line breaks. */
+export const cellParagraph = (text: string) =>
+  new Paragraph({ spacing: CELL_SPACING, children: typedLines(text) });
+
 /** A table cell holding one line of plain text; rowSpan runs it down beside that many rows. */
 export const cell = (text: string, { bold = false, rowSpan = 1 } = {}) =>
   new TableCell({

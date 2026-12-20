@@ -11,7 +11,7 @@ const overBudget = new Map([
   ["apps/web/src/pages/CastingItemPage.test.ts", 2031],
   ["apps/web/src/pages/CastingOverviewPage.test.ts", 2018],
   ["apps/api/src/lambda.test.ts", 1825],
-  ["apps/web/src/pages/PropsItemPage.test.ts", 1752],
+  ["apps/web/src/pages/PropsItemPage.test.ts", 1750],
   ["apps/web/src/pages/RunningOrderPage.test.ts", 1489],
   ["apps/web/src/pages/SceneryItemPage.test.ts", 1249],
   ["apps/web/src/App.test.ts", 1198],

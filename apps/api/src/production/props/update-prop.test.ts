@@ -79,6 +79,16 @@ describe("update prop handler", () => {
     expect((await props.list("2027")).props[0]?.quantity).toBe(6);
   });
 
+  it("changes the prop's note", async () => {
+    const { props, handler } = setUp();
+    const note = "Goes stage left after the scene";
+
+    const res = await handler(request("4", { name: "Telescope", note, roleIds: [] }));
+
+    expect(Prop.parse(JSON.parse(res.body ?? "")).note).toBe(note);
+    expect((await props.list("2027")).props[0]?.note).toBe(note);
+  });
+
   it("changes who carries the prop", async () => {
     const { props, handler } = setUp();
     const basket = {
@@ -121,6 +131,7 @@ describe("update prop handler", () => {
     ["an empty name", { name: "", roleIds: [] }],
     ["a name of only spaces", { name: "  ", roleIds: [] }],
     ["a name over 80 characters", { name: "x".repeat(81), roleIds: [] }],
+    ["a note over 500 characters", { name: "Spyglass", note: "x".repeat(501), roleIds: [] }],
     ["a role listed twice", { name: "Spyglass", roleIds: [1, 1] }],
     ["another item's role", { name: "Spyglass", roleIds: [soloist.id] }],
     ["a role that doesn't exist", { name: "Spyglass", roleIds: [99] }],

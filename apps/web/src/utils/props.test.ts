@@ -36,6 +36,7 @@ const aRole = (id: number, name: string, size: Role["size"]): Role => ({
 const fields = (name: string, more: Partial<PropFormFields> = {}): PropFormFields => ({
   name,
   quantity: "1",
+  note: "",
   role: { query: "", id: null },
   roleIds: [],
   carrier: { query: "", id: null },
@@ -118,14 +119,14 @@ describe("propDetailsFrom", () => {
   it("gives the prop's name, trimmed", () => {
     expect(propDetailsFrom(fields(" Parrot "), fits)).toEqual({
       ok: true,
-      details: { name: "Parrot", quantity: 1, roleIds: [], carrierIds: [] },
+      details: { name: "Parrot", quantity: 1, roleIds: [], carrierIds: [], note: "" },
     });
   });
 
   it("gives the quantity typed", () => {
     expect(propDetailsFrom(fields("Umbrella", { quantity: " 10 " }), fits)).toEqual({
       ok: true,
-      details: { name: "Umbrella", quantity: 10, roleIds: [], carrierIds: [] },
+      details: { name: "Umbrella", quantity: 10, roleIds: [], carrierIds: [], note: "" },
     });
   });
 
@@ -152,7 +153,7 @@ describe("propDetailsFrom", () => {
   it("gives the roles picked", () => {
     expect(propDetailsFrom(fields("Telescope", { roleIds: [3, 1] }), fits)).toEqual({
       ok: true,
-      details: { name: "Telescope", quantity: 1, roleIds: [3, 1], carrierIds: [] },
+      details: { name: "Telescope", quantity: 1, roleIds: [3, 1], carrierIds: [], note: "" },
     });
   });
 
@@ -160,7 +161,7 @@ describe("propDetailsFrom", () => {
     const basket = fields("Bread basket", { roleIds: [6], carrierIds: [4] });
     expect(propDetailsFrom(basket, choosing)).toEqual({
       ok: true,
-      details: { name: "Bread basket", quantity: 1, roleIds: [6], carrierIds: [4] },
+      details: { name: "Bread basket", quantity: 1, roleIds: [6], carrierIds: [4], note: "" },
     });
   });
 
@@ -475,6 +476,21 @@ describe("the props list, for the Word document", () => {
     ]);
   });
 
+  it("gives each prop its note, and none for a prop without one", () => {
+    const props = propsListOf({
+      order,
+      props: [{ ...prop(1, "Chest"), note: "Borrowed" }, prop(2, "Parrot")],
+      roles,
+      cast: [],
+      notes: [],
+    })[0]?.items[0]?.props;
+
+    expect(props?.map(({ name, note }) => [name, note])).toEqual([
+      ["Chest", "Borrowed"],
+      ["Parrot", ""],
+    ]);
+  });
+
   it("puts the props in name order, numbers by value, each with its roles in role order and who plays them", () => {
     const sketch = list()[0]?.items[0];
 
@@ -483,7 +499,8 @@ describe("the props list, for the Word document", () => {
         name: "telescope",
         quantity: 1,
         roles: [{ name: "Captain", cast: "Sam Taylor" }],
-        notes: [],
+        note: "",
+        toSortOut: [],
       },
       {
         name: "Umbrella 2",
@@ -492,9 +509,10 @@ describe("the props list, for the Word document", () => {
           { name: "Pirate 1", cast: "Jo Brown" },
           { name: "Pirate 2", cast: "Uncast" },
         ],
-        notes: [],
+        note: "",
+        toSortOut: [],
       },
-      { name: "Umbrella 10", quantity: 1, roles: [], notes: [] },
+      { name: "Umbrella 10", quantity: 1, roles: [], note: "", toSortOut: [] },
     ]);
   });
 
@@ -550,7 +568,7 @@ describe("the props list, for the Word document", () => {
         { name: "Villagers", cast: "Jo Brown, Alex Green, Kim Lee" },
       ]);
       // As the card says it.
-      expect(props?.[0]?.notes).toEqual(["7 not given to anyone"]);
+      expect(props?.[0]?.toSortOut).toEqual(["7 not given to anyone"]);
     });
 
     it("says how many carriers are left to choose, in the props page's words", () => {
@@ -563,7 +581,7 @@ describe("the props list, for the Word document", () => {
 
       expect(props?.[0]).toMatchObject({
         roles: [{ name: "Lamplighters", cast: "Jo Brown" }],
-        notes: ["2 left to choose"],
+        toSortOut: ["2 left to choose"],
       });
     });
 

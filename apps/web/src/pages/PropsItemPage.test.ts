@@ -46,7 +46,7 @@ const aProp = (
   roleIds: number[] = [],
   quantity = 1,
   carrierIds: number[] = [],
-): Prop => ({ id, itemId, name, quantity, roleIds, carrierIds });
+): Prop => ({ id, itemId, name, quantity, roleIds, carrierIds, note: "" });
 
 /** A prop as the API may hold it: one saved before props had quantities or carriers has
  *  none. */
@@ -130,11 +130,12 @@ const propsShown = (wrapper: VueWrapper) =>
       .join(" "),
   );
 
-async function addProp(wrapper: VueWrapper, name: string) {
+async function addProp(wrapper: VueWrapper, name: string, more: Record<string, string> = {}) {
   await wrapper.get("[data-test=add-prop]").trigger("click");
-  await wrapper.get("input[name=name]").setValue(name);
-  await wrapper.get("form[aria-label='Add prop']").trigger("submit");
-  await flushPromises();
+  for (const [field, value] of Object.entries({ name, ...more })) {
+    await wrapper.get(`[name=${field}]`).setValue(value);
+  }
+  await saveProp(wrapper);
 }
 
 /** The error shown next to a field: the one its aria-describedby points at. */
@@ -309,6 +310,17 @@ describe("Adding a prop", () => {
     expect(row.get("[data-test=count][data-department=props] .visually-hidden").text()).toBe(
       "1 prop",
     );
+  });
+
+  it("adds a prop with a note, shown on its card and kept on reload", async () => {
+    await signInAs(["stage"], "pat");
+    savedShowIs(show);
+    const first = await openAppAt(PIRATE_PROPS);
+    await addProp(first.wrapper, "Treasure chest", { note: "Borrowed from 3rd Chester" });
+    first.wrapper.unmount();
+
+    const { wrapper } = await openAppAt(PIRATE_PROPS);
+    expect(wrapper.get("[data-test=prop-note]").text()).toBe("Borrowed from 3rd Chester");
   });
 
   it("lets an admin add a prop, as for Stage", async () => {
@@ -631,6 +643,11 @@ async function saveProp(wrapper: VueWrapper) {
   await flushPromises();
 }
 
+async function saveEdit(wrapper: VueWrapper) {
+  await wrapper.get("form[aria-label^='Edit ']").trigger("submit");
+  await flushPromises();
+}
+
 describe("A prop's roles", () => {
   beforeEach(() => signInAs(["stage"], "pat"));
 
@@ -804,11 +821,6 @@ describe("Editing and removing a prop", () => {
 
   async function startEditing(wrapper: VueWrapper, name: string) {
     await wrapper.get(`button[aria-label='Edit ${name}']`).trigger("click");
-  }
-
-  async function saveEdit(wrapper: VueWrapper) {
-    await editForm(wrapper).trigger("submit");
-    await flushPromises();
   }
 
   async function remove(wrapper: VueWrapper, name: string, confirmed = true) {
@@ -1053,14 +1065,6 @@ describe("A prop's quantity", () => {
   const quantityIn = (form: ReturnType<VueWrapper["get"]>) =>
     form.get<HTMLInputElement>("input[name=quantity]");
 
-  async function addProp(wrapper: VueWrapper, name: string, quantity?: string) {
-    await wrapper.get("[data-test=add-prop]").trigger("click");
-    await wrapper.get("input[name=name]").setValue(name);
-    if (quantity !== undefined) await wrapper.get("input[name=quantity]").setValue(quantity);
-    await wrapper.get("form[aria-label='Add prop']").trigger("submit");
-    await flushPromises();
-  }
-
   async function editQuantity(wrapper: VueWrapper, name: string, quantity: string) {
     await wrapper.get(`button[aria-label='Edit ${name}']`).trigger("click");
     await saveQuantity(wrapper, quantity);
@@ -1068,8 +1072,7 @@ describe("A prop's quantity", () => {
 
   async function saveQuantity(wrapper: VueWrapper, quantity: string) {
     await quantityIn(wrapper.get("form[aria-label^='Edit ']")).setValue(quantity);
-    await wrapper.get("form[aria-label^='Edit ']").trigger("submit");
-    await flushPromises();
+    await saveEdit(wrapper);
   }
 
   async function openOverviewFrom(wrapper: VueWrapper) {
@@ -1102,7 +1105,7 @@ describe("A prop's quantity", () => {
     const stored = savedShowIs(village);
     const first = await openAppAt(VILLAGE_PROPS);
 
-    await addProp(first.wrapper, "Umbrella", "10");
+    await addProp(first.wrapper, "Umbrella", { quantity: "10" });
 
     expect(propsShown(first.wrapper)).toEqual(["Umbrella ×10"]);
     // A real space, so a screen reader hears "Umbrella times 10", not one word.
@@ -1132,7 +1135,7 @@ describe("A prop's quantity", () => {
       const stored = savedShowIs(village);
       const { wrapper } = await openAppAt(VILLAGE_PROPS);
 
-      await addProp(wrapper, "Umbrella", quantity);
+      await addProp(wrapper, "Umbrella", { quantity });
 
       expect(errorFor(wrapper, "quantity")).toBe("Quantity must be a whole number from 1 to 99");
       expect(stored).toEqual([]);
@@ -1250,11 +1253,6 @@ describe("Who carries a prop", () => {
     carrierOptions(wrapper)
       .filter((option) => option.find(".choice-chosen").exists())
       .map((option) => option.get(".choice-name").text());
-
-  async function saveEdited(wrapper: VueWrapper) {
-    await wrapper.get("form[aria-label^='Edit ']").trigger("submit");
-    await flushPromises();
-  }
 
   it("offers no carrier picker when the cast fits the quantity, showing who plays the role", async () => {
     const stored = savedShowIs(show, [], { roles, cast });
@@ -1505,7 +1503,7 @@ describe("Who carries a prop", () => {
     expect(chosenCarriers(wrapper)).toEqual(["Kim Lee"]);
     await removeCarrier(wrapper, "Kim Lee");
     await chooseCarrier(wrapper, "Alex Green");
-    await saveEdited(wrapper);
+    await saveEdit(wrapper);
 
     expect(rolesOn(wrapper, "Bread basket")).toEqual([{ role: "Villagers", cast: "Alex Green" }]);
     expect(stored[0]?.carrierIds).toEqual([alex.id]);
@@ -1710,7 +1708,7 @@ describe("Who carries a prop", () => {
     await wrapper.get("button[aria-label='Edit Lantern']").trigger("click");
     await wrapper.get("[aria-label='Remove Baker from the prop']").trigger("click");
     expect(chosenCarriers(wrapper)).toEqual(["Jo Brown"]);
-    await saveEdited(wrapper);
+    await saveEdit(wrapper);
 
     expect(rolesOn(wrapper, "Lantern")).toEqual([{ role: "Villagers", cast: "Jo Brown" }]);
     expect(leftToChoose(wrapper, "Lantern")?.text()).toBe("1 left to choose");
@@ -1740,7 +1738,7 @@ describe("Who carries a prop", () => {
     await wrapper.get("button[aria-label='Edit Lantern']").trigger("click");
     await setQuantity(wrapper, "2");
     expect(carriersHint(wrapper).text()).toBe("Choose up to 2 · 1 too many: remove 1");
-    await saveEdited(wrapper);
+    await saveEdit(wrapper);
 
     expect(stored[0]?.quantity).toBe(3);
     const quantity = wrapper.get("input[name=quantity]");

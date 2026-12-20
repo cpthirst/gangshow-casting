@@ -15,17 +15,19 @@ import {
   A4,
   CELL_SPACING,
   cell,
+  cellParagraph,
   itemHeadingRuns,
   logoHeader,
   MARGIN,
   TEXT_WIDTH,
+  typedLines,
   widthsOf,
   wordStyles,
 } from "./word-styles.ts";
 
 // The props list (production-props FR22, FR23): the production's title, each half and each item
 // as Word headings, as in the Item Overview, with each item's props notes and a table of its
-// props, their quantities and carriers (FR29). Text goes in as plain runs, never as markup
+// props, their notes, quantities and carriers (FR29, FR30). Text goes in as plain runs, never as markup
 // (ADR 0022).
 
 // Qty is narrow, so the table still fits a portrait page.
@@ -42,19 +44,27 @@ const line = (text: string, emphasis = false) =>
     children: [new TextRun({ text, bold: emphasis, italics: emphasis })],
   });
 
-/** The prop's name, with what's left to sort out about its carriers on lines below it, in
- *  bold italics so they stand out, as they do in red on the card. */
-const propCell = (name: string, notes: string[], rowSpan: number) =>
+/** The prop's name, with its note under it (production-props FR30), then what's left to
+ *  sort out about its carriers, in bold italics so they stand out, as they do in red on the
+ *  card. */
+const propCell = (
+  { name, note, toSortOut }: Pick<PropsListItem["props"][number], "name" | "note" | "toSortOut">,
+  rowSpan: number,
+) =>
   new TableCell({
     rowSpan,
-    children: [line(name), ...notes.map((note) => line(note, true))],
+    children: [
+      line(name),
+      ...(note === "" ? [] : [cellParagraph(note)]),
+      ...toSortOut.map((text) => line(text, true)),
+    ],
   });
 
 /** One row per character, the prop's and quantity's cells running down beside them all; a
  *  prop with no characters has a row with empty Character and Cast cells. */
-const propRows = ({ name, quantity, roles, notes }: PropsListItem["props"][number]) => {
+const propRows = ({ quantity, roles, ...prop }: PropsListItem["props"][number]) => {
   const rowSpan = Math.max(1, roles.length);
-  const propCells = [propCell(name, notes, rowSpan), cell(String(quantity), { rowSpan })];
+  const propCells = [propCell(prop, rowSpan), cell(String(quantity), { rowSpan })];
   const [first, ...rest] = roles;
   if (!first) return [new TableRow({ children: [...propCells, cell(""), cell("")] })];
   return [
@@ -83,12 +93,7 @@ const propsTable = (props: PropsListItem["props"]) =>
   });
 
 // Notes keep the line breaks they were typed with.
-const notesParagraph = (notes: string) =>
-  new Paragraph({
-    children: notes
-      .split(/\r?\n/)
-      .map((line, i) => new TextRun({ text: line, break: i > 0 ? 1 : 0 })),
-  });
+const notesParagraph = (notes: string) => new Paragraph({ children: typedLines(notes) });
 
 const itemBlocks = (item: PropsListItem) => [
   new Paragraph({ heading: HeadingLevel.HEADING_3, children: itemHeadingRuns(item) }),

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CastMember } from "./cast.ts";
+import { SavedNoteText } from "./item-note.ts";
 import { Role } from "./role.ts";
 import { ProductionId, RunningOrderItem } from "./running-order.ts";
 
@@ -35,6 +36,10 @@ export const Prop = z.strictObject({
    *  people than its quantity (production-props FR26). Each plays one of its roles. None when
    *  everyone in its roles carries it (FR27), and for props saved before props had carriers. */
   carrierIds: z.array(CastMember.shape.id).max(MAX_PROP_QUANTITY).default([]),
+  /** Anything else whoever sets or collects it needs to know, such as where it came from
+   *  (production-props FR30). Free text, so for the production team only, like props notes.
+   *  "" or none for no note, and none for props saved before props had notes. */
+  note: SavedNoteText.optional(),
 });
 
 const noRepeats = (ids: number[]) => new Set(ids).size === ids.length;
@@ -51,7 +56,7 @@ export function carryingCast(roles: Pick<Role, "size" | "castMemberIds">[]) {
 
 /**
  * POST /api/productions/{productionId}/items/{itemId}/props: a new prop for the item, with
- * a quantity of 1 and no roles or carriers unless given (each role one of this item's, each
+ * a quantity of 1, no roles or carriers and no note unless given (each role one of this item's, each
  * carrier in one of those roles' cast, and no more carriers than the quantity).
  * 201 returns the Prop; 400 for an invalid prop, a role not in the item or a carrier not in
  * its roles; 404 if the item isn't in the latest saved running order. Strict, so the
@@ -62,6 +67,7 @@ export const PropDetails = Prop.pick({
   quantity: true,
   roleIds: true,
   carrierIds: true,
+  note: true,
 })
   .refine(({ roleIds }) => noRepeats(roleIds), {
     path: ["roleIds"],

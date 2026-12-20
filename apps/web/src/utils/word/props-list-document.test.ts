@@ -32,9 +32,16 @@ const show: PropsListHalf[] = [
             name: "Telescope",
             quantity: 1,
             roles: [{ name: "Captain", cast: "Sam Taylor" }],
-            notes: [],
+            note: "",
+            toSortOut: [],
           },
-          { name: "Treasure chest", quantity: 2, roles: [], notes: [] },
+          {
+            name: "Treasure chest",
+            quantity: 2,
+            roles: [],
+            note: "Borrowed from 3rd Chester\nReturn after the show",
+            toSortOut: [],
+          },
           {
             name: "Umbrella",
             quantity: 10,
@@ -42,13 +49,15 @@ const show: PropsListHalf[] = [
               { name: "Pirate 1", cast: "Jo Brown" },
               { name: "Pirate 2", cast: "Uncast" },
             ],
-            notes: [],
+            note: "",
+            toSortOut: [],
           },
           {
             name: "Lantern",
             quantity: 3,
             roles: [{ name: "Villagers", cast: "Jo Brown" }],
-            notes: ["2 left to choose"],
+            note: "",
+            toSortOut: ["2 left to choose"],
           },
         ],
         "Chest set stage left before the blackout",
@@ -99,7 +108,11 @@ describe("the props list document", () => {
     expect(table?.kind === "table" ? table.rows : undefined).toEqual([
       { header: true, cells: ["Prop", "Qty", "Character", "Cast"] },
       { header: false, cells: ["Telescope", "1", "Captain", "Sam Taylor"] },
-      { header: false, cells: ["Treasure chest", "2", "", ""] },
+      // Its note goes under its name, as a second paragraph in its cell.
+      {
+        header: false,
+        cells: ["Treasure chestBorrowed from 3rd ChesterReturn after the show", "2", "", ""],
+      },
       { header: false, cells: ["Umbrella", "10", "Pirate 1", "Jo Brown"] },
       // The prop's and quantity's cells run down beside each of its characters.
       { header: false, cells: ["", "", "Pirate 2", "Uncast"] },
@@ -108,6 +121,15 @@ describe("the props list document", () => {
       { header: false, cells: ["Lantern2 left to choose", "3", "Villagers", "Jo Brown"] },
     ]);
     expect(documentXml(await documentOf(show))).toContain('<w:vMerge w:val="restart"/>');
+  });
+
+  it("prints a prop's note in plain type, unlike what's left to sort out", async () => {
+    const xml = documentXml(await documentOf(show));
+
+    const paragraph = [...xml.matchAll(/<w:p>(.*?)<\/w:p>/gs)].find(([, p = ""]) =>
+      p.includes(">Borrowed from 3rd Chester<"),
+    )?.[1];
+    expect(paragraph).not.toMatch(/<w:b\/>|<w:i\/>/);
   });
 
   it("prints what's left to sort out about a prop's carriers in bold italics, so it stands out", async () => {
@@ -153,7 +175,7 @@ describe("the props list document", () => {
             item(
               1,
               "<b>Bold</b> & Co",
-              [{ name: "<i>Hat</i>", quantity: 1, roles: [], notes: [] }],
+              [{ name: "<i>Hat</i>", quantity: 1, roles: [], note: "<u>Note</u>", toSortOut: [] }],
               "<script>x</script>",
             ),
           ],
@@ -168,6 +190,6 @@ describe("the props list document", () => {
       "Heading3: 1 <b>Bold</b> & Co",
       "-: <script>x</script>",
     ]);
-    expect(documentXml(file)).not.toMatch(/<b>|<i>|<script>/);
+    expect(documentXml(file)).not.toMatch(/<b>|<i>|<u>|<script>/);
   });
 });
