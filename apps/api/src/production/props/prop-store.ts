@@ -16,7 +16,9 @@ export interface PropStore {
   list(productionId: string): Promise<PropList>;
   /** Adds a prop to an item, with the next unused id. */
   add(productionId: string, itemId: string, details: PropDetails): Promise<Prop>;
-  /** Replaces a prop's name, quantity, roles and carriers; it stays on its item. */
+  /** Replaces a prop's name, quantity, roles and carriers, and its note when given; it stays
+   *  on its item. A note left out is kept, so a page opened before props had notes can't wipe
+   *  one. */
   update(productionId: string, id: number, details: PropDetails): Promise<Prop | "not-found">;
   /** Removes a prop for good (production-props FR19). Its id is never reused. */
   remove(productionId: string, id: number): Promise<"removed" | "not-found">;
@@ -46,7 +48,8 @@ function withNewProp(file: PropFile, itemId: string, details: PropDetails): Chan
   return { answer: prop, save: { ...file, props: [...file.props, prop], nextId: prop.id + 1 } };
 }
 
-/** The file with one prop's name, quantity, roles and carriers replaced, or why not. */
+/** The file with one prop's name, quantity, roles and carriers replaced, and its note when
+ *  given, or why not. */
 function withUpdatedProp(
   file: PropFile,
   id: number,

@@ -1,8 +1,15 @@
 <script setup lang="ts">
-import type { CastMember, Prop, PropDetails, Role } from "@app/shared";
+import {
+  type CastMember,
+  MAX_NOTE_LENGTH,
+  type Prop,
+  type PropDetails,
+  type Role,
+} from "@app/shared";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import CastMemberPicker from "@/components/casting/CastMemberPicker.vue";
+import CountedTextarea from "@/components/common/CountedTextarea.vue";
 import FormActions from "@/components/common/FormActions.vue";
 import SearchPicker from "@/components/common/SearchPicker.vue";
 import { useFieldIds } from "@/composables/useFieldIds.ts";
@@ -31,6 +38,7 @@ const emit = defineEmits<{ save: [details: PropDetails]; cancel: [] }>();
 const form = ref<PropFormFields>({
   name: props.prop?.name ?? "",
   quantity: String(props.prop?.quantity ?? 1),
+  note: props.prop?.note ?? "",
   role: { query: "", id: null },
   // Only roles the item still has: a removed role's lingering id isn't carried into the save.
   roleIds: props.roles
@@ -211,6 +219,16 @@ function submit() {
       <p v-if="errors.quantity" :id="errorFor('quantity')" class="field-error">
         {{ errors.quantity }}
       </p>
+    </div>
+    <div class="field">
+      <label :for="idFor('note')">Note</label>
+      <CountedTextarea
+        :id="idFor('note')"
+        v-model="form.note"
+        :max="MAX_NOTE_LENGTH"
+        name="note"
+        rows="2"
+      />
     </div>
     <div class="field">
       <label :for="idFor('role')" class="picker-label">Add a role</label>

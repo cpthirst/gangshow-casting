@@ -2545,6 +2545,16 @@ main a {
   overflow-wrap: anywhere;
 }
 
+/* A prop's note, under its name and above its roles, with its own line breaks; long words
+   wrap rather than widen the card on a phone (production-props FR30). */
+.prop-note {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
 /* A costume row's fields, under its role and name, each label above its text; long text
    wraps rather than widen the card on a phone (production-costume-sheets FR4). */
 .costume-fields {

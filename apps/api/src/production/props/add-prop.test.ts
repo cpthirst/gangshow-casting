@@ -150,6 +150,16 @@ describe("add prop handler", () => {
     expect((await props.list("2027")).props[0]?.quantity).toBe(10);
   });
 
+  it("stores the note given", async () => {
+    const { props, handler } = setUp();
+    const note = "Borrowed from 3rd Chester, return after the show";
+
+    const res = await handler(request({ name: "Treasure chest", note }));
+
+    expect(Prop.parse(JSON.parse(res.body ?? "")).note).toBe(note);
+    expect((await props.list("2027")).props[0]?.note).toBe(note);
+  });
+
   it.each([0, 100, 2.5])("refuses a quantity of %s with 400, storing nothing", async (quantity) => {
     const { props, handler } = setUp();
 
@@ -170,6 +180,7 @@ describe("add prop handler", () => {
     ["an empty name", { name: "" }],
     ["a name of only spaces", { name: "   " }],
     ["a name over 80 characters", { name: "x".repeat(81) }],
+    ["a note over 500 characters", { name: "Parrot", note: "x".repeat(501) }],
     ["an extra field", { name: "Parrot", castMemberIds: [1] }],
     ["a role listed twice", { name: "Parrot", roleIds: [1, 1] }],
     ["malformed JSON", "{not json"],

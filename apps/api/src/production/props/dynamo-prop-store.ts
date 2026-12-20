@@ -77,15 +77,16 @@ export function dynamoPropStore(db: DynamoDBDocumentClient, tableName: string): 
     },
 
     async update(productionId, id, details) {
+      const keepsNote = details.note === undefined;
       // Not `written`: that only says whether it wrote, and this needs the updated prop back.
       try {
         const result = await db.send(
           new UpdateCommand({
             TableName: tableName,
             Key: { pk: partitionFor(productionId), sk: propKey(id) },
-            // "name" is a DynamoDB reserved word.
-            UpdateExpression:
-              "SET #name = :name, quantity = :quantity, roleIds = :roleIds, carrierIds = :carrierIds",
+            // "name" is a DynamoDB reserved word. A note left out is kept, as the file store
+            // keeps it.
+            UpdateExpression: `SET #name = :name, quantity = :quantity, roleIds = :roleIds, carrierIds = :carrierIds${keepsNote ? "" : ", note = :note"}`,
             ConditionExpression: "attribute_exists(sk)",
             ExpressionAttributeNames: { "#name": "name" },
             ExpressionAttributeValues: {
@@ -93,6 +94,7 @@ export function dynamoPropStore(db: DynamoDBDocumentClient, tableName: string): 
               ":quantity": details.quantity,
               ":roleIds": details.roleIds,
               ":carrierIds": details.carrierIds,
+              ...(keepsNote ? {} : { ":note": details.note }),
             },
             ReturnValues: "ALL_NEW",
           }),

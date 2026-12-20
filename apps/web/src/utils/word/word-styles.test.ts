@@ -1,12 +1,12 @@
 import type { CastMember } from "@app/shared";
-import { type Document, Packer } from "docx";
+import { Document, Packer } from "docx";
 import { describe, expect, it } from "vitest";
 import { noCostumeSheetHeading } from "@/utils/costumes.fixture.ts";
 import { anItem, aRunningOrder } from "@/utils/running-order.fixture.ts";
 import { castingSheetsDocument, costumeSheetsDocument } from "./cast-member-sheets-document.ts";
-import { styleOf } from "./docx.fixture.ts";
+import { documentXml, styleOf } from "./docx.fixture.ts";
 import { itemOverviewDocument } from "./item-overview-document.ts";
-import { oneSizeSmaller } from "./word-styles.ts";
+import { cellParagraph, oneSizeSmaller } from "./word-styles.ts";
 
 // Both Word exports look like a Word document made today: Word's default font, Aptos, and
 // headings spaced more the higher they are.
@@ -96,5 +96,19 @@ describe("oneSizeSmaller", () => {
     [16, 16],
   ])("takes %i half-points to the next of Word's usual sizes down, %i", (size, smaller) => {
     expect(oneSizeSmaller(size)).toBe(smaller);
+  });
+});
+
+describe("cellParagraph", () => {
+  it("keeps the line breaks the text was typed with, as breaks within one paragraph", async () => {
+    const doc = new Document({
+      sections: [{ children: [cellParagraph("Borrowed\r\nReturn after\nthe show")] }],
+    });
+
+    const xml = documentXml(new Uint8Array(await Packer.toBuffer(doc)));
+
+    expect(xml.match(/<w:p>/g)).toHaveLength(1);
+    expect(xml.match(/<w:br\/>/g)).toHaveLength(2);
+    expect(xml).toMatch(/Borrowed<\/w:t>.*Return after<\/w:t>.*the show<\/w:t>/s);
   });
 });

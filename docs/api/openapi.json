@@ -5405,6 +5405,10 @@
               "type": "integer",
               "exclusiveMinimum": 0
             }
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
           }
         },
         "required": [
@@ -5448,6 +5452,10 @@
               "type": "integer",
               "exclusiveMinimum": 0
             }
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
           }
         },
         "required": [

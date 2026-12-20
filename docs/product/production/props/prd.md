@@ -111,6 +111,10 @@ Linking a prop to an ensemble role reads as if everyone in it gets one: "Bread b
 - **FR28**: Carriers follow the casting. A carrier who leaves the prop's roles (recast, removed from the cast, or their role removed from the prop or the item) no longer carries it, and the card says one more is to choose. A prop's quantity can't be lowered below its number of carriers: the edit asks for carriers to be removed first.
 - **FR29**: The Word props list (FR23) shows each prop's quantity, and in the cast column its carriers, or everyone in the role when nobody needs choosing (FR27). A prop with carriers still to choose says how many.
 
+### A note on each prop (added 2026-12-20)
+
+- **FR30**: Each prop can have a **note**, free text up to 500 characters, such as where it came from or where it goes after the scene. Adding and editing a prop (FR19) offer it, and clearing it removes it. A card shows the note under the prop's name, and a prop without one shows nothing extra. Props saved before notes have none. The Word props list (FR23) shows the note under the prop's name in its Prop cell. The API refuses a note over 500 characters.
+
 ### Export to Word
 - **FR22**: The Props page has a **Generate Props List** button that downloads a Word props list for the whole show, for every role, Read-Only Team Members included. It follows the existing Word exports' conventions: a document built from what the page shows, a file named for the production and the date, and loading only when used.
 - **FR23**: The document is laid out like the casting "By item" Word export: the production's title, then each half, then every item in running order as a headed section. That includes items not in the printed programme, marked as such, and items with no props, which say "No props". Under each item's heading are:

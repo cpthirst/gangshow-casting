@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MAX_NOTE_LENGTH } from "./item-note.ts";
 import {
   carryingCast,
   MAX_PROP_NAME_LENGTH,
@@ -42,6 +43,10 @@ describe("Prop", () => {
     const lanterns = { ...aProp(1, "village-square", "Lantern"), quantity: 2, carrierIds: [3, 4] };
     expect(Prop.parse(lanterns)).toEqual(lanterns);
     expect(Prop.parse({ id: 1, itemId: "village-square", name: "Lantern" }).carrierIds).toEqual([]);
+  });
+
+  it("has no note when it was saved before props had notes", () => {
+    expect(Prop.parse(aProp(1, "pirate-sketch")).note).toBeUndefined();
   });
 
   it("has a quantity of 1 when it was saved before props had quantities", () => {
@@ -116,6 +121,16 @@ describe("PropDetails", () => {
     expect(PropDetails.safeParse({ name: "x".repeat(MAX_PROP_NAME_LENGTH + 1) }).success).toBe(
       false,
     );
+  });
+
+  it("takes a note of up to 500 characters, trimmed", () => {
+    const note = `  ${"x".repeat(MAX_NOTE_LENGTH)}  `;
+    expect(PropDetails.parse({ name: "Parrot", note }).note).toBe("x".repeat(MAX_NOTE_LENGTH));
+  });
+
+  it("refuses a note over 500 characters", () => {
+    const note = "x".repeat(MAX_NOTE_LENGTH + 1);
+    expect(PropDetails.safeParse({ name: "Parrot", note }).success).toBe(false);
   });
 
   it("refuses the app-managed id and item, and unknown fields", () => {

@@ -21,6 +21,7 @@ import { inStoreFirst, retirementLines } from "@/utils/store-retirement.ts";
 import {
   A4,
   CELL_SPACING,
+  cellParagraph,
   LINE_HEIGHT,
   logoHeader,
   MARGIN,
@@ -100,15 +101,6 @@ const quarter = (paragraphs: Paragraph[]) =>
     children: paragraphs.length > 0 ? paragraphs : [new Paragraph({})],
   });
 
-// Descriptions and reasons keep the line breaks they were typed with.
-const textParagraph = (text: string) =>
-  new Paragraph({
-    spacing: CELL_SPACING,
-    children: text
-      .split(/\r?\n/)
-      .map((line, i) => new TextRun({ text: line, break: i > 0 ? 1 : 0 })),
-  });
-
 function imageQuarter(image: CatalogueImage) {
   const { name, picture } = image;
   const words = wordsOf(image);
@@ -128,7 +120,7 @@ function imageQuarter(image: CatalogueImage) {
         ]
       : []),
     new Paragraph({ spacing: CELL_SPACING, children: [new TextRun({ text: name, bold: true })] }),
-    ...words.map(textParagraph),
+    ...words.map(cellParagraph),
   ]);
 }
 

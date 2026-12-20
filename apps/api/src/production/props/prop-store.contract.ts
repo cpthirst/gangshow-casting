@@ -108,6 +108,22 @@ export function behavesAsAPropStore(make: (saved: PropList[]) => Promise<PropSto
     expect((await store.list("2027")).props[0]?.quantity).toBe(10);
   });
 
+  it("keeps a prop's note", async () => {
+    const store = await make([]);
+    const note = "Borrowed from 3rd Chester";
+
+    const added = await store.add("2027", "pirate-sketch", {
+      name: "Treasure chest",
+      quantity: 1,
+      roleIds: [],
+      carrierIds: [],
+      note,
+    });
+
+    expect(added.note).toBe(note);
+    expect((await store.list("2027")).props[0]?.note).toBe(note);
+  });
+
   it("gives each new prop an id no other prop in the production has", async () => {
     const store = await make([
       {
@@ -222,6 +238,29 @@ export function behavesAsAPropStore(make: (saved: PropList[]) => Promise<PropSto
 
     expect(updated).toMatchObject({ quantity: 6 });
     expect((await store.list("2027")).props[0]?.quantity).toBe(6);
+  });
+
+  it("changes and clears a prop's note", async () => {
+    const store = await make([]);
+    const chest = { name: "Treasure chest", quantity: 1, roleIds: [], carrierIds: [] };
+    const added = await store.add("2027", "pirate-sketch", { ...chest, note: "Borrowed" });
+
+    expect(await store.update("2027", added.id, { ...chest, note: "Stage left" })).toMatchObject({
+      note: "Stage left",
+    });
+    await store.update("2027", added.id, { ...chest, note: "" });
+
+    expect((await store.list("2027")).props[0]?.note).toBe("");
+  });
+
+  it("keeps a prop's note when an edit leaves it out", async () => {
+    const store = await make([]);
+    const chest = { name: "Treasure chest", quantity: 1, roleIds: [], carrierIds: [] };
+    const added = await store.add("2027", "pirate-sketch", { ...chest, note: "Borrowed" });
+
+    await store.update("2027", added.id, { ...chest, name: "Chest" });
+
+    expect((await store.list("2027")).props[0]).toMatchObject({ name: "Chest", note: "Borrowed" });
   });
 
   it("keeps and changes who carries a prop", async () => {

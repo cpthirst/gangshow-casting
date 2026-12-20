@@ -7,8 +7,8 @@ import { linksFitItem } from "./prop-links.ts";
 import type { PropStore } from "./prop-store.ts";
 
 // PUT /api/productions/{productionId}/props/{propId}: replace a prop's name, quantity, roles
-// and carriers (production-props FR19, FR24, FR26). Only Stage or an admin get here
-// (routeNeeds in @app/shared).
+// and carriers, and its note when given (production-props FR19, FR24, FR26, FR30). Only Stage
+// or an admin get here (routeNeeds in @app/shared).
 export function createUpdateProp(props: PropStore, roles: RoleStore): Handler {
   return inProduction(async (productionId, event) => {
     const propId = wholeNumber(event.pathParameters?.propId);
