@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.73.0](https://github.com/cpthirst/gangshow-casting/compare/v1.72.0...v1.73.0) (2026-12-20)
+
+
+### Features
+
+* **web:** a note on each prop, on its card and in the props list (production-props.E7.S1) ([#270](https://github.com/cpthirst/gangshow-casting/issues/270)) ([e553d67](https://github.com/cpthirst/gangshow-casting/commit/e553d671abcfc174480e5ac0e56dcbc62002a35b))
+
 ## [1.72.0](https://github.com/cpthirst/gangshow-casting/compare/v1.71.0...v1.72.0) (2026-12-14)
 
 
